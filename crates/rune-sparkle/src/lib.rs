@@ -1,11 +1,14 @@
 //! Self-updates for desktop apps on Windows, Linux and macOS, from the same
 //! appcasts Sparkle and WinSparkle read.
 
+pub mod appcast;
 pub mod error;
+pub mod locale;
 pub mod package;
 pub mod platform;
 pub mod version;
 
+pub use appcast::{Appcast, Enclosure, Item};
 pub use error::{Error, Result};
 pub use package::{Installation, PackageKind};
 pub use platform::{Arch, Os, Platform};

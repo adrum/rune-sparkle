@@ -10,11 +10,13 @@ keywords = ["update", "sparkle", "appcast", "updater", "rune"]
 categories = ["gui", "os"]
 
 [dependencies]
+quick-xml = "0.39"
 thiserror = "2"
 tempfile = "3"
+url = "2.5"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_Globalization"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
