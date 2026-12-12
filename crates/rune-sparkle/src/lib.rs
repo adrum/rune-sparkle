@@ -6,9 +6,11 @@ pub mod error;
 pub mod locale;
 pub mod package;
 pub mod platform;
+pub mod signature;
 pub mod version;
 
 pub use appcast::{Appcast, Enclosure, Item};
 pub use error::{Error, Result};
 pub use package::{Installation, PackageKind};
 pub use platform::{Arch, Os, Platform};
+pub use signature::{FeedSigning, PublicKey};
