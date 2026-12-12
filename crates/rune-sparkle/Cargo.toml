@@ -8,3 +8,13 @@ license.workspace = true
 repository.workspace = true
 keywords = ["update", "sparkle", "appcast", "updater", "rune"]
 categories = ["gui", "os"]
+
+[dependencies]
+thiserror = "2"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
