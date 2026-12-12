@@ -1,0 +1,10 @@
+[package]
+name = "rune-sparkle"
+description = "Self-updates for desktop apps on Windows, Linux and macOS, from Sparkle and WinSparkle appcasts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["update", "sparkle", "appcast", "updater", "rune"]
+categories = ["gui", "os"]
