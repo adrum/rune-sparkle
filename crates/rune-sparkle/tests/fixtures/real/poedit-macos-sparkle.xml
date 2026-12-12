@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Excerpt of https://poedit.net/updates_v2/osx/appcast (fetched 2026-12-12), kept as a real-world test feed. -->
+
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Poedit updates</title>
+    <link>https://poedit.com/updates_v2/osx/relnotes</link>
+    <description>All updates to Poedit are published in this feed.</description>
+    <language>en</language>
+
+    <item>
+      <title>Version 3.10</title>
+
+      <sparkle:minimumSystemVersion>11.5</sparkle:minimumSystemVersion>
+
+      <sparkle:releaseNotesLink>https://poedit.com/updates_v2/osx/relnotes</sparkle:releaseNotesLink>
+      <pubDate>Tue, 13 Oct 2026 19:09:44 +0200</pubDate>
+      <enclosure url="https://download.poedit.com/Poedit-3.10.sparkle.tar.xz"
+                 sparkle:version="8121"
+                 sparkle:shortVersionString="3.10"
+                 type="application/octet-stream"
+                 sparkle:edSignature="YF7vU55kDX+9sfKLjMLvLRlNUveyN/nwkdjJbdvGxMOnp6fDqrnKOy0FrqdV6JLr5eNxVIWk0989EVLo+evZDw==" sparkle:dsaSignature="MC0CFHb7TmWLC/klWjD/N1gU8olz7G+6AhUAmpHjhyBj9OQEtZW3V0b8ozDvW+o=" length="22487092"
+                 />
+    </item>
+
+    <item>
+      <title>Version 3.9.1</title>
+
+      <sparkle:minimumSystemVersion>11.5</sparkle:minimumSystemVersion>
+
+      <sparkle:releaseNotesLink>https://poedit.com/updates_v2/osx/relnotes</sparkle:releaseNotesLink>
+      <pubDate>Thu, 04 Jun 2026 13:45:23 +0200</pubDate>
+      <enclosure url="https://download.poedit.com/Poedit-3.9.1.sparkle.tar.xz"
+                 sparkle:version="7962"
+                 sparkle:shortVersionString="3.9.1"
+                 type="application/octet-stream"
+                 sparkle:edSignature="f6E6Wxl3mpHDx1Knv8J6M/mcLGhKFE+rp+084/vbZH/MATB7/n4LwcDIpayFT6XRufRgke5WspqA1YvB8/aPDg==" sparkle:dsaSignature="MC0CFQCUNfEOL4uQY06hFEXVDjSGKfe8WQIUTl2DsSO/prU5SHSuweW2EhhbcDw=" length="21049728"
+                 />
+    </item>
+
+  </channel>
+</rss>

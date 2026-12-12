@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>ButlerFS</title>
+        <item>
+            <title>0.3.2</title>
+            <pubDate>Thu, 10 Dec 2026 19:51:56 +0000</pubDate>
+            <sparkle:version>387</sparkle:version>
+            <sparkle:shortVersionString>0.3.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Fixes a crash on launch in 0.3.1.</p>
+<ul>
+  <li>ButlerFS 0.3.1 quit about a second after opening on macOS 26. The Filter field is now a toolbar item like the others, so you can move or remove it too. ⌘F still goes to it, and Escape clears it.</li>
+</ul>
+]]></description>
+            <enclosure url="https://downloads.getbutler.dev/fs/app/ButlerFS-0.3.2.zip" length="24123451" type="application/octet-stream" sparkle:edSignature="k1YtfSu9ENuP9/UbhOZ/Yn3nJ7cwhBqQbJA+O+PPNYM0SxLNpwW813nJo5XxT7zr+bXElpxkcTd7DIjZkHClAg=="/>
+        </item>
+    </channel>
+</rss>

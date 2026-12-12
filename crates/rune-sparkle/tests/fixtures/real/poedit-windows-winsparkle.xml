@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Excerpt of https://poedit.net/updates_v2/win/appcast (fetched 2026-12-12), kept as a real-world test feed. -->
+
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Poedit updates</title>
+    <link>https://poedit.com/updates_v2/win/relnotes</link>
+    <description>All updates to Poedit are published in this feed.</description>
+    <language>en</language>
+
+   <item>
+      <title>Version 3.10</title>
+
+      <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+
+      <sparkle:releaseNotesLink>https://poedit.com/updates_v2/win/relnotes</sparkle:releaseNotesLink>
+      <pubDate>Tue, 13 Oct 2026 19:09:44 +0200</pubDate>
+      <enclosure url="https://download.poedit.com/Poedit-3.10-setup.exe"
+                 sparkle:installerArguments="/SP- /silent /noicons"
+                 sparkle:version="8121"
+                 sparkle:shortVersionString="3.10"
+                 type="application/octet-stream"
+                 sparkle:edSignature="nCde8FjDsKhXxjcaj+xIAP4/vFCRm39V7Q9I42hu47BGc+7vfWs1WOpTq9tM66x1mmauZ9A/pUJ9kSAJLk0oAA==" sparkle:dsaSignature="MC4CFQCGbv0IUeWIRwFpIQRiowcAuiEctQIVAI8mv3uf3iZ+WUpijk6uBgiMWME7" length="19743568"
+                 />
+    </item>
+
+   <item>
+      <title>Version 3.9.1</title>
+
+      <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+
+      <sparkle:releaseNotesLink>https://poedit.com/updates_v2/win/relnotes</sparkle:releaseNotesLink>
+      <pubDate>Thu, 04 Jun 2026 13:45:23 +0200</pubDate>
+      <enclosure url="https://download.poedit.com/Poedit-3.9.1-setup.exe"
+                 sparkle:installerArguments="/SP- /silent /noicons"
+                 sparkle:version="7962"
+                 sparkle:shortVersionString="3.9.1"
+                 type="application/octet-stream"
+                 sparkle:edSignature="Vx8bFkSBECAKxQpxKZV1Ldm8tS6CbrNgPUqoj+FY3GsvWP9VLqoM+h/pPVHh5Vw2Cdk/NB4gecwtui3bvv39Bg==" sparkle:dsaSignature="MCwCFDEvBl+8tD57p5BAB89ObNjD0jxgAhQh0wZpvLxgamcwmL0nvv+2JLqddw==" length="20038048"
+                 />
+    </item>
+
+  </channel>
+</rss>

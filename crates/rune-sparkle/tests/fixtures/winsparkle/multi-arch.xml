@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WinSparkle 0.8.2+ style: one item, one enclosure per architecture, as in
+     WinSparkle's "Publishing Updates" guide (sparkle:os, installerArguments,
+     minimumSystemVersion in major.minor-build form). -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>WinSparkle Test Appcast</title>
+        <description>Most recent updates to WinSparkle Test</description>
+        <language>en</language>
+        <item>
+            <title>Version 1.5.5880</title>
+            <sparkle:version>1.5.5880</sparkle:version>
+            <sparkle:releaseNotesLink>
+                https://example.com/app/release_notes.html
+            </sparkle:releaseNotesLink>
+            <pubDate>Fri, 06 Feb 2016 22:49:00 +0100</pubDate>
+            <sparkle:minimumSystemVersion>10.0-17763</sparkle:minimumSystemVersion>
+            <sparkle:criticalUpdate />
+            <enclosure url="https://example.com/app/setup-x86.exe" sparkle:os="windows-x86"
+                       length="0" type="application/octet-stream"
+                       sparkle:installerArguments="/S" sparkle:edSignature="AAAA" />
+            <enclosure url="https://example.com/app/setup-x64.exe" sparkle:os="windows-x64"
+                       length="0" type="application/octet-stream"
+                       sparkle:installerArguments="/S" sparkle:edSignature="BBBB" />
+            <enclosure url="https://example.com/app/setup-arm64.exe" sparkle:os="windows-arm64"
+                       length="0" type="application/octet-stream"
+                       sparkle:installerArguments="/S" sparkle:edSignature="CCCC" />
+            <enclosure url="https://example.com/app/App-1.5.5880.zip" sparkle:os="macos"
+                       length="0" type="application/octet-stream" sparkle:edSignature="DDDD" />
+        </item>
+        <item>
+            <title>Version 1.4</title>
+            <sparkle:version>1.4</sparkle:version>
+            <pubDate>Fri, 02 Jan 2015 10:00:00 +0100</pubDate>
+            <enclosure url="https://example.com/app/setup-1.4.msi" sparkle:os="windows"
+                       sparkle:installerArguments="/passive" sparkle:dsaSignature="MC0CFQ..." />
+        </item>
+    </channel>
+</rss>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One feed for every platform, one item per platform so Sparkle.framework
+     (which reads only the first enclosure of an item) and WinSparkle both
+     read it unchanged. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>ButlerFS</title>
+    <item>
+      <title>0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.4.0</sparkle:version>
+      <description sparkle:format="markdown">- Faster scans</description>
+      <enclosure url="desktop/windows-x86_64/ButlerFS-0.4.0-x64-setup.exe" length="100" type="application/octet-stream" sparkle:os="windows-x64" sparkle:installerArguments="/S" sparkle:edSignature="AAAA"/>
+    </item>
+    <item>
+      <title>0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.4.0</sparkle:version>
+      <enclosure url="desktop/windows-arm64/ButlerFS-0.4.0-arm64-setup.exe" length="100" type="application/octet-stream" sparkle:os="windows-arm64" sparkle:installerArguments="/S" sparkle:edSignature="AAAA"/>
+    </item>
+    <item>
+      <title>0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.4.0</sparkle:version>
+      <enclosure url="desktop/linux-x86_64/ButlerFS-0.4.0-x86_64.AppImage" length="100" sparkle:os="linux-x64" sparkle:edSignature="AAAA"/>
+      <enclosure url="desktop/linux-x86_64/butlerfs_0.4.0_amd64.deb" length="100" sparkle:os="linux-x64" sparkle:edSignature="AAAA"/>
+    </item>
+    <item>
+      <title>0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.4.0</sparkle:version>
+      <enclosure url="desktop/linux-arm64/ButlerFS-0.4.0-aarch64.AppImage" length="100" sparkle:os="linux-arm64" sparkle:edSignature="AAAA"/>
+      <enclosure url="desktop/linux-arm64/butlerfs_0.4.0_arm64.deb" length="100" sparkle:os="linux-arm64" sparkle:edSignature="AAAA"/>
+    </item>
+    <item>
+      <title>0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.4.0</sparkle:version>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="app/ButlerFS-0.4.0.zip" length="100" sparkle:os="macos" sparkle:edSignature="AAAA"/>
+    </item>
+  </channel>
+</rss>
