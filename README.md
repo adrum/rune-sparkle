@@ -12,6 +12,7 @@ Self-updates for desktop apps on Windows, Linux and macOS, read from the same ap
 | --- | --- |
 | [`rune-sparkle`](crates/rune-sparkle) | The library: parse, choose, verify, download, install. No UI. |
 | [`rune-sparkle-cli`](crates/rune-sparkle-cli) | The `rune-sparkle` tool: generate keys, sign updates and feeds, add releases to an appcast. |
+| [`rune-sparkle-ui`](crates/rune-sparkle-ui) | An optional Rune update window: release notes, **Install and Relaunch**, **Skip This Version**, **Remind Me Later**, progress, errors, and a "Check for Updates…" menu item. |
 
 ## Using it
 
@@ -67,6 +68,44 @@ let updater = rune_sparkle::Updater::with_fetch(config, std::sync::Arc::new(MyFe
 Download progress is reported at most about 20 times a second, so the callback can wake a UI directly.
 
 For automatic checks use `CheckKind::Background`. It respects phased rollouts, skipped versions and "Remind Me Later" (`Updater::skip`, `Updater::remind_later`); `Updater::is_check_due` tells when one is due.
+
+## The Rune update window
+
+![The update window](docs/update-window.png)
+
+Keep an `UpdaterUi` in your app's state and attach an `Updater` once the app is running:
+
+```rust
+use rune_sparkle_ui::{HasUpdater, Options, UpdaterUi};
+
+#[derive(Default)]
+struct State { updates: UpdaterUi }
+
+impl HasUpdater for State {
+    fn updater_ui(&self) -> &UpdaterUi { &self.updates }
+    fn updater_ui_mut(&mut self) -> &mut UpdaterUi { &mut self.updates }
+}
+
+fn main() {
+    rune_sparkle::run_helper_if_requested();
+    let app = rune::App::new(spec).menu_item(rune_sparkle_ui::menu_item::<State>());
+    let handle = app.handle();
+    app.on_ready(move |_| {
+        let updater = rune_sparkle::Updater::new(config).expect("updater");
+        rune_sparkle_ui::attach(handle.clone(), updater, Options { app_name: "My App".into(), ..Options::default() });
+    })
+    .run();
+}
+```
+
+`attach` checks once a day in the background and opens the window when there's an update. "Check for Updates…" opens it right away. To show the panel inside a window of your own, such as a Settings page, use `rune_sparkle_ui::view` with `Options { open_window: false, .. }` and send it `Action`s. Linux has no native menu bar, so give Linux users a button that sends `Action::CheckNow`.
+
+`rune-sparkle-ui` targets Rune's latest `dev` revision. Rune's `[patch.crates-io]` entries don't carry over from a git dependency, so your workspace needs them at the same revision. See [Rune's instructions](https://github.com/anomalyco/rune/blob/dev/crates/rune/README.md#depending-on-rune) and this crate's `Cargo.toml`. To see every state of the window:
+
+```sh
+cd crates/rune-sparkle-ui
+cargo run --example demo -- --snap available.png --scene available --settle
+```
 
 ## How updates are installed
 
