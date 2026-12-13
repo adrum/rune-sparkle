@@ -708,6 +708,7 @@ mod windows {
             }
             Err(e) => return Err(Error::Install(format!("couldn't run the installer: {e}"))),
         };
+        log(&format!("the installer exited with code {code}"));
         // 0 = success; 3010 = success, reboot required (msiexec).
         match code {
             0 | 3010 => Ok(()),
@@ -737,7 +738,15 @@ mod windows {
         if let Some(app) = &plan.relaunch {
             if app.exists() {
                 log(&format!("relaunching {}", app.display()));
-                spawn_detached(Command::new(app).args(&plan.relaunch_args))?;
+                match spawn_detached(Command::new(app).args(&plan.relaunch_args)) {
+                    Ok(()) => log("relaunched"),
+                    Err(e) => {
+                        log(&format!("couldn't relaunch: {e}"));
+                        return Err(e);
+                    }
+                }
+            } else {
+                log(&format!("not relaunching: {} is gone", app.display()));
             }
         }
         let _ = std::fs::remove_file(&plan.file);
