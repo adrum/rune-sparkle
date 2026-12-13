@@ -82,6 +82,7 @@ pub(crate) fn download_verified(
     let mut buf = vec![0u8; 256 * 1024];
     let limit = total.map_or(u64::MAX, |t| t.saturating_add(1));
     progress(Progress { received: 0, total });
+    let mut last_report = std::time::Instant::now();
     loop {
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
@@ -94,8 +95,13 @@ pub(crate) fn download_verified(
         if data.len() as u64 > limit && expected_length > 0 {
             return Err(Error::Length { expected: expected_length, actual: data.len() as u64 });
         }
-        progress(Progress { received: data.len() as u64, total });
+        // At most ~20 calls a second, so each can wake a UI.
+        if last_report.elapsed() >= std::time::Duration::from_millis(50) {
+            last_report = std::time::Instant::now();
+            progress(Progress { received: data.len() as u64, total });
+        }
     }
+    progress(Progress { received: data.len() as u64, total });
     if expected_length > 0 && data.len() as u64 != expected_length {
         return Err(Error::Length { expected: expected_length, actual: data.len() as u64 });
     }
