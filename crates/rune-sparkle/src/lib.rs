@@ -8,6 +8,7 @@ pub mod package;
 pub mod platform;
 pub mod select;
 pub mod signature;
+pub mod state;
 pub mod version;
 mod writer;
 
