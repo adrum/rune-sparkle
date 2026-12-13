@@ -71,7 +71,7 @@ For automatic checks use `CheckKind::Background`. It respects phased rollouts, s
 
 ## The Rune update window
 
-![The update window](docs/update-window.png)
+![The update window](https://raw.githubusercontent.com/adrum/rune-sparkle/main/docs/update-window.png)
 
 Keep an `UpdaterUi` in your app's state and attach an `Updater` once the app is running:
 
