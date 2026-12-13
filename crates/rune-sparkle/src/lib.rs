@@ -9,6 +9,7 @@ pub mod platform;
 pub mod select;
 pub mod signature;
 pub mod version;
+mod writer;
 
 pub use appcast::{Appcast, Enclosure, Item};
 pub use error::{Error, Result};
