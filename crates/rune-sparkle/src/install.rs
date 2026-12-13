@@ -474,7 +474,12 @@ mod linux {
     /// with `pkexec` asking for permission.
     pub fn install_package(file: &Path, kind: PackageKind) -> Result<()> {
         let as_root = |args: &[&std::ffi::OsStr]| -> Option<Command> {
-            if has("pkexec") {
+            // SAFETY: geteuid has no preconditions.
+            if unsafe { libc::geteuid() } == 0 {
+                let mut c = Command::new(args[0]);
+                c.args(&args[1..]);
+                Some(c)
+            } else if has("pkexec") {
                 let mut c = Command::new("pkexec");
                 c.args(args);
                 Some(c)
