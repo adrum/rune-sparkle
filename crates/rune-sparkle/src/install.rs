@@ -188,7 +188,21 @@ fn helper_file_name(exe: &Path) -> std::ffi::OsString {
 /// Starts `program args…` once `pid` has exited.
 #[cfg(unix)]
 pub fn relaunch_after_exit(pid: u32, program: &Path, args: &[OsString]) -> Result<()> {
-    let script = r#"pid="$1"; shift; n=0; while kill -0 "$pid" 2>/dev/null && [ $n -lt 1500 ]; do sleep 0.2; n=$((n+1)); done; exec "$@""#;
+    // A zombie (exited, not yet reaped by its parent) still answers
+    // `kill -0`, so it counts as gone. /proc where there is one, ps elsewhere.
+    let script = r#"pid="$1"; shift
+alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  if [ -r "/proc/$1/stat" ]; then
+    st=$(sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -c1)
+  else
+    st=$(ps -o stat= -p "$1" 2>/dev/null)
+  fi
+  case "$st" in Z*) return 1 ;; esac
+  return 0
+}
+n=0; while alive "$pid" && [ $n -lt 1500 ]; do sleep 0.2; n=$((n+1)); done
+exec "$@""#;
     let mut cmd = Command::new("/bin/sh");
     cmd.arg("-c").arg(script).arg("rune-sparkle-relaunch").arg(pid.to_string()).arg(program).args(args);
     spawn_detached(&mut cmd)
@@ -861,5 +875,23 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
         assert!(marker.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn relauncher_treats_zombies_as_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("relaunched");
+        // Exits at once and stays a zombie: this test never waits on it.
+        let mut child = Command::new("/bin/sh").arg("-c").arg("exit 0").spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let started = std::time::Instant::now();
+        relaunch_after_exit(child.id(), Path::new("/usr/bin/touch"), &[marker.clone().into()]).unwrap();
+        while !marker.exists() && started.elapsed().as_secs() < 10 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(marker.exists(), "waited on a zombie");
+        assert!(started.elapsed().as_secs() < 5);
+        child.wait().unwrap();
     }
 }
