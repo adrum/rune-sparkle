@@ -2,6 +2,7 @@
 //! appcasts Sparkle and WinSparkle read.
 
 pub mod appcast;
+pub mod archive;
 pub mod download;
 pub mod error;
 pub mod locale;
