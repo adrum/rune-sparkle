@@ -100,9 +100,12 @@ pub fn install(downloaded: &Downloaded, installation: &Installation, options: &I
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         (Installation::Deb, Deb) | (Installation::Rpm, Rpm) => {
+            // Resolve it first: once the package manager replaces the file,
+            // the kernel reports the running one as "… (deleted)".
+            let exe = current_exe()?;
             linux::install_package(file, downloaded.package)?;
             if options.relaunch {
-                relaunch_after_exit(options.wait_for_pid, &current_exe()?, &options.relaunch_args)?;
+                relaunch_after_exit(options.wait_for_pid, &exe, &options.relaunch_args)?;
             }
             Ok(Installed::QuitToFinish)
         }
@@ -150,7 +153,12 @@ pub fn install(downloaded: &Downloaded, installation: &Installation, options: &I
 #[allow(dead_code)]
 fn current_exe() -> Result<PathBuf> {
     let exe = std::env::current_exe().map_err(|e| Error::Install(format!("can't find the running app: {e}")))?;
-    Ok(exe.canonicalize().unwrap_or(exe))
+    let exe = exe.canonicalize().unwrap_or(exe);
+    // Linux names a replaced executable "/path/app (deleted)".
+    match exe.to_str().and_then(|s| s.strip_suffix(" (deleted)")) {
+        Some(original) => Ok(PathBuf::from(original)),
+        None => Ok(exe),
+    }
 }
 
 /// Starts `program args…` once `pid` has exited.
