@@ -157,11 +157,21 @@ pub fn install(downloaded: &Downloaded, installation: &Installation, options: &I
 fn current_exe() -> Result<PathBuf> {
     let exe = std::env::current_exe().map_err(|e| Error::Install(format!("can't find the running app: {e}")))?;
     let exe = exe.canonicalize().unwrap_or(exe);
-    // Linux names a replaced executable "/path/app (deleted)".
-    match exe.to_str().and_then(|s| s.strip_suffix(" (deleted)")) {
-        Some(original) => Ok(PathBuf::from(original)),
-        None => Ok(exe),
-    }
+    Ok(plain_path(exe))
+}
+
+/// Undoes what canonicalize adds that other programs trip on: Windows'
+/// verbatim `\\?\` prefix, and the " (deleted)" Linux appends to a
+/// replaced executable.
+fn plain_path(path: PathBuf) -> PathBuf {
+    let Some(s) = path.to_str() else { return path };
+    let s = s.strip_suffix(" (deleted)").unwrap_or(s);
+    let s = match s.strip_prefix(r"\\?\") {
+        Some(rest) if rest.starts_with(r"UNC\") => format!(r"\\{}", &rest[4..]),
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest.to_string(),
+        _ => s.to_string(),
+    };
+    PathBuf::from(s)
 }
 
 /// `app.exe` → `app-update-helper.exe`.
@@ -777,6 +787,14 @@ mod tests {
     fn helper_has_its_own_name() {
         assert_eq!(helper_file_name(Path::new("butlerfs-gui.exe")), "butlerfs-gui-update-helper.exe");
         assert_eq!(helper_file_name(Path::new("/opt/app/app")), "app-update-helper");
+    }
+
+    #[test]
+    fn plain_paths() {
+        assert_eq!(plain_path(r"\\?\C:\Users\a\app.exe".into()), PathBuf::from(r"C:\Users\a\app.exe"));
+        assert_eq!(plain_path(r"\\?\UNC\server\share\app.exe".into()), PathBuf::from(r"\\server\share\app.exe"));
+        assert_eq!(plain_path("/usr/bin/app (deleted)".into()), PathBuf::from("/usr/bin/app"));
+        assert_eq!(plain_path("/usr/bin/app".into()), PathBuf::from("/usr/bin/app"));
     }
 
     #[test]
