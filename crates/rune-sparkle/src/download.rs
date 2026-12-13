@@ -158,6 +158,17 @@ mod http {
                 .timeout_recv_response(Some(Duration::from_secs(30)))
                 .max_redirects(10)
                 .https_only(false)
+                .tls_config(
+                    // ring rather than aws-lc-rs: no C toolchain or cmake to
+                    // cross-compile. It lacks post-quantum key exchange,
+                    // which rustls flags as deprecated; signatures, not TLS,
+                    // are what make an update trustworthy here.
+                    #[allow(deprecated)]
+                    ureq::tls::TlsConfig::builder()
+                        .provider(ureq::tls::TlsProvider::Rustls)
+                        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+                        .build(),
+                )
                 .build();
             HttpFetch { agent: config.into() }
         }

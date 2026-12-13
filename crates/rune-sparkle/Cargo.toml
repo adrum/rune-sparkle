@@ -12,9 +12,10 @@ categories = ["gui", "os"]
 
 [features]
 default = ["http"]
-# Fetch feeds and downloads over HTTPS with ureq. Turn it off to bring your
+# Fetch feeds and downloads over HTTPS with ureq and rustls (ring, so no
+# C toolchain or cmake is needed to cross-compile). Turn it off to bring your
 # own transport through the `Fetch` trait.
-http = ["dep:ureq"]
+http = ["dep:ureq", "dep:rustls"]
 # Signing (private keys), for tools that produce appcasts.
 sign = ["dep:getrandom"]
 
@@ -27,7 +28,8 @@ serde_json = "1"
 thiserror = "2"
 url = "2.5"
 tempfile = "3"
-ureq = { version = "3", optional = true }
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
 getrandom = { version = "0.3", optional = true }
 zip = { version = "8", default-features = false, features = ["deflate"] }
 tar = "0.4"
