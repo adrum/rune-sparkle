@@ -95,9 +95,9 @@ impl SkippedUpdate {
 
     fn skips(&self, item: &Item, host_version: &str) -> bool {
         let host_passes_major = self.major_version.as_deref().is_none_or(|m| compare(host_version, m).is_ge());
-        if !host_passes_major {
-            if let (Some(major), Some(item_min)) = (&self.major_version, &item.minimum_autoupdate_version) {
-                if compare(major, item_min).is_ge() {
+        if !host_passes_major
+            && let (Some(major), Some(item_min)) = (&self.major_version, &item.minimum_autoupdate_version)
+                && compare(major, item_min).is_ge() {
                     let subrelease_ok = match (&item.ignore_skipped_upgrades_below_version, &self.major_subrelease_version) {
                         (None, _) => true,
                         (Some(below), Some(sub)) => compare(sub, below).is_ge(),
@@ -107,8 +107,6 @@ impl SkippedUpdate {
                         return true;
                     }
                 }
-            }
-        }
         self.minor_version.as_deref().is_some_and(|minor| compare(minor, &item.version).is_ge())
     }
 }

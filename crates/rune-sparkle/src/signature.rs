@@ -144,14 +144,13 @@ pub fn verify_feed<'a>(data: &'a [u8], key: &PublicKey, policy: FeedSigning) -> 
         };
     };
     let signature = feed.ed_signature.as_deref().ok_or_else(|| Error::FeedSignature("the signature block has no edSignature".into()))?;
-    if let Some(length) = feed.length {
-        if length != feed.content.len() as u64 {
+    if let Some(length) = feed.length
+        && length != feed.content.len() as u64 {
             return Err(Error::FeedSignature(format!(
                 "{length} bytes were signed, but the appcast has {} before its signature",
                 feed.content.len()
             )));
         }
-    }
     key.verify(feed.content, signature).map_err(|_| Error::FeedSignature("the signature doesn't match the appcast".into()))?;
     Ok(feed.content)
 }
@@ -186,6 +185,7 @@ mod signing {
         public: VerifyingKey,
     }
 
+    #[allow(clippy::large_enum_variant)]
     enum Inner {
         Seed(SigningKey),
         Expanded(Box<ExpandedSecretKey>),

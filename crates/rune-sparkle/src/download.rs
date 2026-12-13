@@ -62,6 +62,7 @@ pub fn get_bytes(fetch: &dyn Fetch, url: &str, max: usize) -> Result<Vec<u8>> {
 
 /// Downloads `url` into `dir`, checking length and EdDSA signature. The
 /// file only gets its final name once it has verified.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn download_verified(
     fetch: &dyn Fetch,
     url: &str,

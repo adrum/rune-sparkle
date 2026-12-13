@@ -90,11 +90,10 @@ fn extract_dmg(dmg: &Path, dest: &Path) -> Result<()> {
 pub fn find_app_bundle(dir: &Path, preferred_name: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
     let mut found = Vec::new();
     collect_bundles(dir, 0, &mut found);
-    if let Some(name) = preferred_name {
-        if let Some(hit) = found.iter().find(|p| p.file_name() == Some(name)) {
+    if let Some(name) = preferred_name
+        && let Some(hit) = found.iter().find(|p| p.file_name() == Some(name)) {
             return Some(hit.clone());
         }
-    }
     (found.len() == 1).then(|| found.remove(0))
 }
 

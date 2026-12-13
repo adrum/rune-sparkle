@@ -19,6 +19,7 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)]
 enum Command {
     /// Make a new EdDSA key pair. Writes the private key (base64 seed, the
     /// format `generate_keys -x` exports) to a file and prints the public key.

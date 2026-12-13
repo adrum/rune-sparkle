@@ -155,8 +155,8 @@ fn balance(a: &mut Vec<String>, b: &mut Vec<String>) {
         Ordering::Less => (a, ca, &*b, cb),
         Ordering::Equal => return,
     };
-    for index in to_count..from_count {
-        let filler = if kind_of(&from[index]) == Kind::Period { "." } else { "0" };
+    for (index, part) in from.iter().enumerate().take(from_count).skip(to_count) {
+        let filler = if kind_of(part) == Kind::Period { "." } else { "0" };
         to.insert(index, filler.to_string());
     }
 }

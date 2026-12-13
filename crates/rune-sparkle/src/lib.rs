@@ -28,6 +28,9 @@
 //! }
 //! ```
 
+// The docs show `fn main` on purpose: run_helper_if_requested belongs first in it.
+#![allow(clippy::needless_doctest_main)]
+
 pub mod appcast;
 pub mod archive;
 pub mod download;

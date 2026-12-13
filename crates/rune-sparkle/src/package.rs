@@ -208,11 +208,10 @@ impl Installation {
                 if owned_by_rpm(exe) {
                     return Installation::Rpm;
                 }
-                if let Some(dir) = exe.parent() {
-                    if is_writable_dir(dir) {
+                if let Some(dir) = exe.parent()
+                    && is_writable_dir(dir) {
                         return Installation::Portable { root: dir.to_path_buf() };
                     }
-                }
                 Installation::Unknown
             }
         }

@@ -318,11 +318,10 @@ mod macos {
     /// old one is signed by one.
     fn check_same_app(new: &Path, old: &Path) -> Result<()> {
         let (new_id, old_id) = (plist_value(new, "CFBundleIdentifier"), plist_value(old, "CFBundleIdentifier"));
-        if let (Some(n), Some(o)) = (&new_id, &old_id) {
-            if n != o {
+        if let (Some(n), Some(o)) = (&new_id, &old_id)
+            && n != o {
                 return Err(Error::Install(format!("the update is a different app ({n}, not {o})")));
             }
-        }
         if let Some(team) = team_id(old) {
             let verified = Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(new).output().is_ok_and(|o| o.status.success());
             if !verified {
