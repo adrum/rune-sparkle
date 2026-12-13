@@ -174,12 +174,15 @@ fn plain_path(path: PathBuf) -> PathBuf {
     PathBuf::from(s)
 }
 
-/// `app.exe` → `app-update-helper.exe`.
+/// `app.exe` → `app-relaunch-helper.exe`. Windows' installer detection
+/// demands elevation for an executable without a manifest execution level
+/// whose name contains "update", "setup", "install" or "patch", so the name
+/// avoids all four.
 #[allow(dead_code)]
 fn helper_file_name(exe: &Path) -> std::ffi::OsString {
     let stem = exe.file_stem().map_or_else(|| "app".into(), |s| s.to_string_lossy().into_owned());
     let ext = exe.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-    format!("{stem}-update-helper{ext}").into()
+    format!("{stem}-relaunch-helper{ext}").into()
 }
 
 /// Starts `program args…` once `pid` has exited.
@@ -693,7 +696,15 @@ mod windows {
             .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
             .spawn()
             .map(drop)
-            .map_err(|e| Error::Install(format!("couldn't start the update helper: {e}")))
+            .map_err(|e| match e.raw_os_error() {
+                // ERROR_ELEVATION_REQUIRED for a copy of the app itself.
+                Some(740) => Error::Install(
+                    "couldn't start the update helper: Windows asks for elevation to run this app. \
+                     Declare <requestedExecutionLevel level=\"asInvoker\"/> in the app's manifest"
+                        .into(),
+                ),
+                _ => Error::Install(format!("couldn't start the update helper: {e}")),
+            })
     }
 
     fn run_installer(program: &Path, args: &str, log: &dyn Fn(&str)) -> Result<()> {
@@ -785,8 +796,11 @@ mod tests {
 
     #[test]
     fn helper_has_its_own_name() {
-        assert_eq!(helper_file_name(Path::new("butlerfs-gui.exe")), "butlerfs-gui-update-helper.exe");
-        assert_eq!(helper_file_name(Path::new("/opt/app/app")), "app-update-helper");
+        assert_eq!(helper_file_name(Path::new("butlerfs-gui.exe")), "butlerfs-gui-relaunch-helper.exe");
+        assert_eq!(helper_file_name(Path::new("/opt/app/app")), "app-relaunch-helper");
+        for word in ["update", "setup", "install", "patch"] {
+            assert!(!helper_file_name(Path::new("app.exe")).to_string_lossy().contains(word));
+        }
     }
 
     #[test]
