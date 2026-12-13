@@ -164,6 +164,14 @@ fn current_exe() -> Result<PathBuf> {
     }
 }
 
+/// `app.exe` → `app-update-helper.exe`.
+#[allow(dead_code)]
+fn helper_file_name(exe: &Path) -> std::ffi::OsString {
+    let stem = exe.file_stem().map_or_else(|| "app".into(), |s| s.to_string_lossy().into_owned());
+    let ext = exe.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    format!("{stem}-update-helper{ext}").into()
+}
+
 /// Starts `program args…` once `pid` has exited.
 #[cfg(unix)]
 pub fn relaunch_after_exit(pid: u32, program: &Path, args: &[OsString]) -> Result<()> {
@@ -653,7 +661,9 @@ mod windows {
             .tempdir_in(&base)
             .map_err(Error::io("preparing the update", &base))?
             .keep();
-        let helper = dir.join(exe.file_name().unwrap_or_default());
+        // A name of its own, so an installer that quits the app by image
+        // name (`taskkill /IM app.exe`) doesn't kill the helper too.
+        let helper = dir.join(helper_file_name(&exe));
         std::fs::copy(&exe, &helper).map_err(Error::io("preparing the update helper", &helper))?;
         if let Some(app_dir) = exe.parent() {
             for entry in std::fs::read_dir(app_dir).into_iter().flatten().flatten() {
@@ -678,7 +688,17 @@ mod windows {
 
     fn run_installer(program: &Path, args: &str, log: &dyn Fn(&str)) -> Result<()> {
         log(&format!("running {} {args}", program.display()));
-        let status = Command::new(program).raw_arg(args).status();
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+        // Out of the helper's job, so whatever ends the helper's job doesn't
+        // end the installer with it. A job that forbids breaking away
+        // refuses with ERROR_ACCESS_DENIED; then stay in it.
+        let spawn = |flags: u32| Command::new(program).raw_arg(args).creation_flags(flags).spawn();
+        let child = match spawn(CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB) {
+            Err(e) if e.raw_os_error() == Some(5) => spawn(CREATE_NEW_PROCESS_GROUP),
+            other => other,
+        };
+        let status = child.and_then(|mut c| c.wait());
         let code = match status {
             Ok(s) => s.code().unwrap_or(1) as u32,
             // ERROR_ELEVATION_REQUIRED: the installer's manifest asks for admin.
@@ -742,6 +762,12 @@ mod tests {
         };
         let json = serde_json::to_vec(&plan).unwrap();
         assert_eq!(serde_json::from_slice::<HelperPlan>(&json).unwrap(), plan);
+    }
+
+    #[test]
+    fn helper_has_its_own_name() {
+        assert_eq!(helper_file_name(Path::new("butlerfs-gui.exe")), "butlerfs-gui-update-helper.exe");
+        assert_eq!(helper_file_name(Path::new("/opt/app/app")), "app-update-helper");
     }
 
     #[test]
