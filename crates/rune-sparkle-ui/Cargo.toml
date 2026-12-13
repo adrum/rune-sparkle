@@ -1,0 +1,26 @@
+[package]
+name = "rune-sparkle-ui"
+description = "A Rune update window for rune-sparkle: release notes, Install, Skip This Version, Remind Me Later"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/adrum/rune-sparkle"
+readme = "../../README.md"
+
+# Its own workspace: Rune needs [patch] entries and a large dependency tree,
+# which the core crate and CLI shouldn't carry.
+[workspace]
+
+[dependencies]
+rune-sparkle = { path = "../rune-sparkle", version = "0.1.0" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5", features = ["markdown"] }
+
+# Rune's forks. Cargo doesn't inherit [patch] from a git dependency, so these
+# repeat Rune's own list at the same rev (see Rune's crates/rune/README.md).
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "0832da482613392483fbe383465cf6ed15ac66f5" }

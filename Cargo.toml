@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/rune-sparkle", "crates/rune-sparkle-cli"]
+# Its own workspace, so Rune's dependency tree and [patch] list stay out of this one.
+exclude = ["crates/rune-sparkle-ui"]
 
 [workspace.package]
 version = "0.1.0"
