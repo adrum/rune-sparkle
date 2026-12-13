@@ -45,6 +45,27 @@ fn main() -> rune_sparkle::Result<()> {
 }
 ```
 
+### Networking
+
+The default `http` feature fetches over HTTPS with [ureq](https://crates.io/crates/ureq) and rustls on ring. It needs no C toolchain or cmake, so it cross-compiles cleanly. To reuse your own HTTP client, proxy settings or TLS stack, turn off default features and implement `rune_sparkle::download::Fetch`:
+
+```rust
+use std::io::Read;
+use rune_sparkle::download::Fetch;
+
+struct MyFetch;
+impl Fetch for MyFetch {
+    fn get(&self, url: &str) -> rune_sparkle::Result<(Option<u64>, Box<dyn Read + Send>)> {
+        // Return the body's length if known, and a reader over it.
+        todo!()
+    }
+}
+
+let updater = rune_sparkle::Updater::with_fetch(config, std::sync::Arc::new(MyFetch))?;
+```
+
+Download progress is reported at most about 20 times a second, so the callback can wake a UI directly.
+
 For automatic checks use `CheckKind::Background`. It respects phased rollouts, skipped versions and "Remind Me Later" (`Updater::skip`, `Updater::remind_later`); `Updater::is_check_due` tells when one is due.
 
 ## How updates are installed
