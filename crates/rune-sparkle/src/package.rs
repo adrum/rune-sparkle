@@ -85,7 +85,9 @@ impl PackageKind {
         let mime = mime.split(';').next()?.trim().to_ascii_lowercase();
         Some(match mime.as_str() {
             "application/x-msi" | "application/x-ms-installer" | "application/x-msdownload+msi" => Msi,
-            "application/vnd.microsoft.portable-executable" | "application/x-msdownload" | "application/x-dosexec" => Exe,
+            "application/vnd.microsoft.portable-executable" | "application/x-msdownload" | "application/x-dosexec" => {
+                Exe
+            }
             "application/msix" | "application/appx" => Msix,
             "application/vnd.appimage" | "application/x-appimage" | "application/x-iso9660-appimage" => AppImage,
             "application/vnd.debian.binary-package" | "application/x-debian-package" => Deb,
@@ -209,9 +211,10 @@ impl Installation {
                     return Installation::Rpm;
                 }
                 if let Some(dir) = exe.parent()
-                    && is_writable_dir(dir) {
-                        return Installation::Portable { root: dir.to_path_buf() };
-                    }
+                    && is_writable_dir(dir)
+                {
+                    return Installation::Portable { root: dir.to_path_buf() };
+                }
                 Installation::Unknown
             }
         }
@@ -294,7 +297,10 @@ mod tests {
 
     #[test]
     fn falls_back_on_mime() {
-        assert_eq!(PackageKind::detect("https://x/download?id=4", Some("application/vnd.debian.binary-package")), Some(Deb));
+        assert_eq!(
+            PackageKind::detect("https://x/download?id=4", Some("application/vnd.debian.binary-package")),
+            Some(Deb)
+        );
         assert_eq!(PackageKind::detect("https://x/latest", Some("application/octet-stream")), None);
         assert_eq!(PackageKind::detect("https://x/latest", None), None);
     }

@@ -76,7 +76,8 @@ impl StateStore {
     /// `~/Library/Application Support` on macOS, `%APPDATA%` on Windows and
     /// `$XDG_CONFIG_HOME` (or `~/.config`) elsewhere.
     pub fn for_app(app_id: &str) -> Result<StateStore> {
-        let base = config_dir().ok_or_else(|| Error::Unsupported("couldn't find a folder for the updater's settings".into()))?;
+        let base = config_dir()
+            .ok_or_else(|| Error::Unsupported("couldn't find a folder for the updater's settings".into()))?;
         Ok(StateStore::new(base.join(sanitize(app_id)).join("rune-sparkle.json")))
     }
 
@@ -144,10 +145,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = StateStore::new(dir.path().join("nested/state.json"));
         assert_eq!(store.load(), State::default());
-        let group = store.update(|s| {
-            s.skipped = Some(SkippedUpdate { minor_version: Some("2".into()), ..Default::default() });
-            s.rollout_group()
-        }).unwrap();
+        let group = store
+            .update(|s| {
+                s.skipped = Some(SkippedUpdate { minor_version: Some("2".into()), ..Default::default() });
+                s.rollout_group()
+            })
+            .unwrap();
         let loaded = store.load();
         assert_eq!(loaded.skipped.unwrap().minor_version.as_deref(), Some("2"));
         assert!(group < ROLLOUT_GROUPS);
@@ -165,7 +168,10 @@ mod tests {
     #[test]
     fn snooze() {
         let now = SystemTime::now();
-        let s = State { remind_later: Some(RemindLater { version: "2".into(), until: secs(now) + 60 }), ..Default::default() };
+        let s = State {
+            remind_later: Some(RemindLater { version: "2".into(), until: secs(now) + 60 }),
+            ..Default::default()
+        };
         assert!(s.is_snoozed("2", now));
         assert!(!s.is_snoozed("3", now));
         assert!(!s.is_snoozed("2", now + Duration::from_secs(61)));

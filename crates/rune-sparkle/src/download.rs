@@ -120,7 +120,8 @@ pub(crate) fn download_verified(
 pub(crate) fn file_name_for(url: &str, fallback_ext: &str) -> String {
     let last = url.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("");
     let decoded = percent_decode(last);
-    let safe: String = decoded.chars().map(|c| if c.is_alphanumeric() || "._-+ ()".contains(c) { c } else { '_' }).collect();
+    let safe: String =
+        decoded.chars().map(|c| if c.is_alphanumeric() || "._-+ ()".contains(c) { c } else { '_' }).collect();
     let safe = safe.trim_matches(['.', ' ']).to_string();
     if safe.is_empty() { format!("update.{fallback_ext}") } else { safe }
 }
@@ -184,7 +185,11 @@ mod http {
     impl Fetch for HttpFetch {
         fn get(&self, url: &str) -> Result<(Option<u64>, Box<dyn Read + Send>)> {
             let response = self.agent.get(url).call().map_err(|e| Error::Network(format!("{url}: {e}")))?;
-            let length = response.headers().get("content-length").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse().ok());
+            let length = response
+                .headers()
+                .get("content-length")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.trim().parse().ok());
             let reader = response.into_body().into_with_config().limit(u64::MAX).reader();
             Ok((length, Box::new(reader)))
         }
@@ -232,17 +237,67 @@ pub(crate) mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cancel = CancelToken::new();
         let mut seen = vec![];
-        let path = download_verified(&fetch, "https://x/a.exe", body.len() as u64, &sig, &key.public_key(), dir.path(), "a.exe", &mut |p| seen.push(p), &cancel).unwrap();
+        let path = download_verified(
+            &fetch,
+            "https://x/a.exe",
+            body.len() as u64,
+            &sig,
+            &key.public_key(),
+            dir.path(),
+            "a.exe",
+            &mut |p| seen.push(p),
+            &cancel,
+        )
+        .unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), body);
         assert_eq!(seen.last().unwrap().received, body.len() as u64);
 
         // Wrong length, wrong signature, cancelled: nothing is left behind.
         let other = tempfile::tempdir().unwrap();
-        assert!(matches!(download_verified(&fetch, "https://x/a.exe", 3, &sig, &key.public_key(), other.path(), "a.exe", &mut |_| {}, &cancel), Err(Error::Length { .. })));
+        assert!(matches!(
+            download_verified(
+                &fetch,
+                "https://x/a.exe",
+                3,
+                &sig,
+                &key.public_key(),
+                other.path(),
+                "a.exe",
+                &mut |_| {},
+                &cancel
+            ),
+            Err(Error::Length { .. })
+        ));
         let bad = key.sign(b"something else");
-        assert!(matches!(download_verified(&fetch, "https://x/a.exe", 0, &bad, &key.public_key(), other.path(), "a.exe", &mut |_| {}, &cancel), Err(Error::Signature(_))));
+        assert!(matches!(
+            download_verified(
+                &fetch,
+                "https://x/a.exe",
+                0,
+                &bad,
+                &key.public_key(),
+                other.path(),
+                "a.exe",
+                &mut |_| {},
+                &cancel
+            ),
+            Err(Error::Signature(_))
+        ));
         cancel.cancel();
-        assert!(matches!(download_verified(&fetch, "https://x/a.exe", 0, &sig, &key.public_key(), other.path(), "a.exe", &mut |_| {}, &cancel), Err(Error::Cancelled)));
+        assert!(matches!(
+            download_verified(
+                &fetch,
+                "https://x/a.exe",
+                0,
+                &sig,
+                &key.public_key(),
+                other.path(),
+                "a.exe",
+                &mut |_| {},
+                &cancel
+            ),
+            Err(Error::Cancelled)
+        ));
         assert_eq!(std::fs::read_dir(other.path()).unwrap().count(), 0);
     }
 }

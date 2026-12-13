@@ -247,7 +247,8 @@ pub fn is_translated() -> bool {
         let mut len = std::mem::size_of::<libc::c_int>();
         let name = c"sysctl.proc_translated";
         // SAFETY: value and len describe a writable c_int.
-        let rc = unsafe { libc::sysctlbyname(name.as_ptr(), (&raw mut value).cast(), &mut len, std::ptr::null_mut(), 0) };
+        let rc =
+            unsafe { libc::sysctlbyname(name.as_ptr(), (&raw mut value).cast(), &mut len, std::ptr::null_mut(), 0) };
         rc == 0 && value == 1
     }
     #[cfg(not(target_os = "macos"))]
@@ -263,9 +264,8 @@ mod imp {
         let mut len = buf.len();
         let name = c"kern.osproductversion";
         // SAFETY: buf and len describe a valid writable buffer.
-        let rc = unsafe {
-            libc::sysctlbyname(name.as_ptr(), buf.as_mut_ptr().cast(), &mut len, std::ptr::null_mut(), 0)
-        };
+        let rc =
+            unsafe { libc::sysctlbyname(name.as_ptr(), buf.as_mut_ptr().cast(), &mut len, std::ptr::null_mut(), 0) };
         if rc != 0 || len == 0 {
             return None;
         }
@@ -307,7 +307,15 @@ mod imp {
         let mut size = 4u32;
         // SAFETY: value and size describe a 4-byte buffer.
         let rc = unsafe {
-            RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), (&raw mut value).cast(), &mut size)
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                key.as_ptr(),
+                name.as_ptr(),
+                RRF_RT_REG_DWORD,
+                std::ptr::null_mut(),
+                (&raw mut value).cast(),
+                &mut size,
+            )
         };
         (rc == 0).then_some(value)
     }
@@ -318,7 +326,15 @@ mod imp {
         let mut size = (buf.len() * 2) as u32;
         // SAFETY: buf and size describe a writable buffer.
         let rc = unsafe {
-            RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size)
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                key.as_ptr(),
+                name.as_ptr(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                buf.as_mut_ptr().cast(),
+                &mut size,
+            )
         };
         if rc != 0 {
             return None;

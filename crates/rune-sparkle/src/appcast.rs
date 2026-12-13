@@ -30,9 +30,9 @@
 
 use std::collections::BTreeMap;
 
+use quick_xml::NsReader;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::{Namespace, ResolveResult};
-use quick_xml::NsReader;
 use url::Url;
 
 use crate::error::{Error, Result};
@@ -201,7 +201,8 @@ impl Appcast {
             return Err(Error::Feed(format!("the appcast is larger than {MAX_FEED_BYTES} bytes")));
         }
         let root = parse_tree(xml)?;
-        let languages = if options.languages.is_empty() { crate::locale::preferred_languages() } else { options.languages.clone() };
+        let languages =
+            if options.languages.is_empty() { crate::locale::preferred_languages() } else { options.languages.clone() };
         let ctx = Ctx { base: options.base_url.as_ref(), languages: &languages };
 
         if root.name != "rss" {
@@ -275,17 +276,15 @@ fn parse_item(node: &Node, ctx: &Ctx) -> Result<Option<Item>> {
 
     // Version: enclosure attribute, then element, then the
     // "App_1.2.zip" file name convention Sparkle still honors.
-    let version = first_enclosure
-        .and_then(|e| e.version.clone())
-        .or_else(|| text("sparkle:version"))
-        .or_else(|| {
-            let url = first_enclosure?.url.split(['?', '#']).next()?;
-            let file = url.rsplit('/').next()?;
-            let (_, tail) = file.rsplit_once('_')?;
-            let stem = tail.rsplit_once('.').map_or(tail, |(stem, _)| stem);
-            (!stem.is_empty()).then(|| stem.to_string())
-        });
-    let short_version = first_enclosure.and_then(|e| e.short_version.clone()).or_else(|| text("sparkle:shortVersionString"));
+    let version = first_enclosure.and_then(|e| e.version.clone()).or_else(|| text("sparkle:version")).or_else(|| {
+        let url = first_enclosure?.url.split(['?', '#']).next()?;
+        let file = url.rsplit('/').next()?;
+        let (_, tail) = file.rsplit_once('_')?;
+        let stem = tail.rsplit_once('.').map_or(tail, |(stem, _)| stem);
+        (!stem.is_empty()).then(|| stem.to_string())
+    });
+    let short_version =
+        first_enclosure.and_then(|e| e.short_version.clone()).or_else(|| text("sparkle:shortVersionString"));
 
     let title = one("title").map(Node::text_trimmed);
     let info_url = text("link").map(|l| ctx.resolve(&l)).filter(|u| is_http(u));
@@ -341,7 +340,8 @@ fn parse_item(node: &Node, ctx: &Ctx) -> Result<Option<Item>> {
         below_versions: n.children_named("sparkle:belowVersion").map(Node::text_trimmed).collect(),
     });
 
-    let channel = text("sparkle:channel").filter(|c| c.chars().all(|ch| ch.is_ascii_alphanumeric() || "_.-".contains(ch)));
+    let channel =
+        text("sparkle:channel").filter(|c| c.chars().all(|ch| ch.is_ascii_alphanumeric() || "_.-".contains(ch)));
 
     let hardware_requirements = text("sparkle:hardwareRequirements")
         .map(|s| s.split([',', ' ', '\t', '\n']).filter(|p| !p.is_empty()).map(str::to_ascii_lowercase).collect())
@@ -352,12 +352,27 @@ fn parse_item(node: &Node, ctx: &Ctx) -> Result<Option<Item>> {
         .unwrap_or_default();
 
     const KNOWN: &[&str] = &[
-        "title", "link", "description", "pubDate", "enclosure", "sparkle:version", "sparkle:shortVersionString",
-        "sparkle:releaseNotesLink", "sparkle:fullReleaseNotesLink", "sparkle:minimumSystemVersion",
-        "sparkle:maximumSystemVersion", "sparkle:minimumAutoupdateVersion",
-        "sparkle:ignoreSkippedUpgradesBelowVersion", "sparkle:minimumUpdateVersion",
-        "sparkle:hardwareRequirements", "sparkle:criticalUpdate", "sparkle:tags", "sparkle:informationalUpdate",
-        "sparkle:channel", "sparkle:phasedRolloutInterval", "sparkle:deltas",
+        "title",
+        "link",
+        "description",
+        "pubDate",
+        "enclosure",
+        "sparkle:version",
+        "sparkle:shortVersionString",
+        "sparkle:releaseNotesLink",
+        "sparkle:fullReleaseNotesLink",
+        "sparkle:minimumSystemVersion",
+        "sparkle:maximumSystemVersion",
+        "sparkle:minimumAutoupdateVersion",
+        "sparkle:ignoreSkippedUpgradesBelowVersion",
+        "sparkle:minimumUpdateVersion",
+        "sparkle:hardwareRequirements",
+        "sparkle:criticalUpdate",
+        "sparkle:tags",
+        "sparkle:informationalUpdate",
+        "sparkle:channel",
+        "sparkle:phasedRolloutInterval",
+        "sparkle:deltas",
     ];
     let extra = groups
         .iter()
@@ -399,7 +414,10 @@ fn parse_enclosure(node: &Node, ctx: &Ctx) -> Enclosure {
         ed_signature: attr("sparkle:edSignature"),
         dsa_signature: attr("sparkle:dsaSignature"),
         os: attr("sparkle:os"),
-        installer_arguments: node.attr("sparkle:installerArguments").map(str::to_string).filter(|s| !s.trim().is_empty()),
+        installer_arguments: node
+            .attr("sparkle:installerArguments")
+            .map(str::to_string)
+            .filter(|s| !s.trim().is_empty()),
         installation_type: attr("sparkle:installationType"),
         delta_from: attr("sparkle:deltaFrom"),
         version: attr("sparkle:version"),
@@ -419,8 +437,18 @@ pub fn parse_rfc822(s: &str) -> Option<std::time::SystemTime> {
     let mut parts = s.split_whitespace();
     let day: u32 = parts.next()?.parse().ok()?;
     let month = match parts.next()?.get(..3)?.to_ascii_lowercase().as_str() {
-        "jan" => 1, "feb" => 2, "mar" => 3, "apr" => 4, "may" => 5, "jun" => 6,
-        "jul" => 7, "aug" => 8, "sep" => 9, "oct" => 10, "nov" => 11, "dec" => 12,
+        "jan" => 1,
+        "feb" => 2,
+        "mar" => 3,
+        "apr" => 4,
+        "may" => 5,
+        "jun" => 6,
+        "jul" => 7,
+        "aug" => 8,
+        "sep" => 9,
+        "oct" => 10,
+        "nov" => 11,
+        "dec" => 12,
         _ => return None,
     };
     let mut year: i64 = parts.next()?.parse().ok()?;
@@ -435,8 +463,14 @@ pub fn parse_rfc822(s: &str) -> Option<std::time::SystemTime> {
         None => 0,
         Some(zone) => match zone.to_ascii_uppercase().as_str() {
             "GMT" | "UT" | "UTC" | "Z" => 0,
-            "EST" => -300, "EDT" => -240, "CST" => -360, "CDT" => -300,
-            "MST" => -420, "MDT" => -360, "PST" => -480, "PDT" => -420,
+            "EST" => -300,
+            "EDT" => -240,
+            "CST" => -360,
+            "CDT" => -300,
+            "MST" => -420,
+            "MDT" => -360,
+            "PST" => -480,
+            "PDT" => -420,
             z if (z.starts_with('+') || z.starts_with('-')) && z.len() == 5 => {
                 let sign = if z.starts_with('-') { -1 } else { 1 };
                 let hh: i64 = z[1..3].parse().ok()?;
@@ -644,7 +678,10 @@ mod tests {
         let xml = br#"<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>
             <sparkle:version>1</sparkle:version><sparkle:releaseNotesLink>notes/1.html</sparkle:releaseNotesLink>
             <enclosure url="../files/App 1.zip"/></item></channel></rss>"#;
-        let opts = ParseOptions { base_url: Some(Url::parse("https://example.com/app/feed/appcast.xml").unwrap()), languages: vec!["en".into()] };
+        let opts = ParseOptions {
+            base_url: Some(Url::parse("https://example.com/app/feed/appcast.xml").unwrap()),
+            languages: vec!["en".into()],
+        };
         let item = &Appcast::parse_with(xml, &opts).unwrap().items[0];
         assert_eq!(item.enclosures[0].url, "https://example.com/app/files/App%201.zip");
         assert_eq!(item.release_notes.as_ref().unwrap().url, "https://example.com/app/feed/notes/1.html");
@@ -658,9 +695,15 @@ mod tests {
             <sparkle:releaseNotesLink xml:lang="de">https://x/de.html</sparkle:releaseNotesLink>
             <enclosure url="https://x/a.zip"/></item></channel></rss>"#;
         let de = ParseOptions { languages: vec!["de-AT".into(), "en".into()], ..Default::default() };
-        assert_eq!(Appcast::parse_with(xml, &de).unwrap().items[0].release_notes.as_ref().unwrap().url, "https://x/de.html");
+        assert_eq!(
+            Appcast::parse_with(xml, &de).unwrap().items[0].release_notes.as_ref().unwrap().url,
+            "https://x/de.html"
+        );
         let fr = ParseOptions { languages: vec!["fr".into()], ..Default::default() };
-        assert_eq!(Appcast::parse_with(xml, &fr).unwrap().items[0].release_notes.as_ref().unwrap().url, "https://x/en.html");
+        assert_eq!(
+            Appcast::parse_with(xml, &fr).unwrap().items[0].release_notes.as_ref().unwrap().url,
+            "https://x/en.html"
+        );
     }
 
     #[test]

@@ -112,7 +112,10 @@ pub fn install(downloaded: &Downloaded, installation: &Installation, options: &I
         #[cfg(unix)]
         (Installation::Portable { root }, Zip | TarGz | TarBz2 | TarXz | Tar) => {
             let exe = current_exe()?;
-            let relative = exe.strip_prefix(root).map(Path::to_path_buf).map_err(|_| Error::Install("the app isn't inside its folder".into()))?;
+            let relative = exe
+                .strip_prefix(root)
+                .map(Path::to_path_buf)
+                .map_err(|_| Error::Install("the app isn't inside its folder".into()))?;
             replace_folder(file, downloaded.package, root)?;
             if options.relaunch {
                 relaunch_after_exit(options.wait_for_pid, &root.join(relative), &options.relaunch_args)?;
@@ -192,7 +195,10 @@ fn spawn_detached(cmd: &mut Command) -> Result<()> {
 /// then swapped in, so a failure leaves the old folder whole.
 pub fn replace_folder(archive: &Path, kind: PackageKind, root: &Path) -> Result<()> {
     let parent = root.parent().ok_or_else(|| Error::Install("the app's folder has no parent".into()))?;
-    let staging = tempfile::Builder::new().prefix(".rune-sparkle-").tempdir_in(parent).map_err(Error::io("making room beside the app", parent))?;
+    let staging = tempfile::Builder::new()
+        .prefix(".rune-sparkle-")
+        .tempdir_in(parent)
+        .map_err(Error::io("making room beside the app", parent))?;
     let unpacked = staging.path().join("new");
     std::fs::create_dir(&unpacked).map_err(Error::io("unpacking the update", &unpacked))?;
     crate::archive::extract(archive, kind, &unpacked)?;
@@ -258,7 +264,8 @@ fn log_helper(plan_path: &Path, message: &str) {
 
 fn run_helper(plan_path: &Path) -> Result<()> {
     let data = std::fs::read(plan_path).map_err(Error::io("reading the update plan", plan_path))?;
-    let plan: HelperPlan = serde_json::from_slice(&data).map_err(|e| Error::Install(format!("bad update plan: {e}")))?;
+    let plan: HelperPlan =
+        serde_json::from_slice(&data).map_err(|e| Error::Install(format!("bad update plan: {e}")))?;
     log_helper(plan_path, &format!("waiting for {} to quit", plan.wait_for_pid));
     #[cfg(windows)]
     {
@@ -287,7 +294,10 @@ mod macos {
                 Ok(())
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                let staging = tempfile::Builder::new().prefix("rune-sparkle-").tempdir().map_err(Error::io("unpacking the update", archive))?;
+                let staging = tempfile::Builder::new()
+                    .prefix("rune-sparkle-")
+                    .tempdir()
+                    .map_err(Error::io("unpacking the update", archive))?;
                 let new = unpack(archive, kind, staging.path(), bundle)?;
                 swap_as_admin(&new, bundle)
             }
@@ -304,14 +314,23 @@ mod macos {
     }
 
     fn plist_value(bundle: &Path, key: &str) -> Option<String> {
-        let out = Command::new("/usr/libexec/PlistBuddy").arg("-c").arg(format!("Print :{key}")).arg(bundle.join("Contents/Info.plist")).output().ok()?;
+        let out = Command::new("/usr/libexec/PlistBuddy")
+            .arg("-c")
+            .arg(format!("Print :{key}"))
+            .arg(bundle.join("Contents/Info.plist"))
+            .output()
+            .ok()?;
         out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
     }
 
     fn team_id(bundle: &Path) -> Option<String> {
         let out = Command::new("/usr/bin/codesign").args(["-dv", "--verbose=2"]).arg(bundle).output().ok()?;
         let text = String::from_utf8_lossy(&out.stderr);
-        text.lines().find_map(|l| l.strip_prefix("TeamIdentifier=")).map(str::trim).filter(|t| *t != "not set").map(str::to_string)
+        text.lines()
+            .find_map(|l| l.strip_prefix("TeamIdentifier="))
+            .map(str::trim)
+            .filter(|t| *t != "not set")
+            .map(str::to_string)
     }
 
     /// The new bundle must be the same app, signed by the same team when the
@@ -319,11 +338,16 @@ mod macos {
     fn check_same_app(new: &Path, old: &Path) -> Result<()> {
         let (new_id, old_id) = (plist_value(new, "CFBundleIdentifier"), plist_value(old, "CFBundleIdentifier"));
         if let (Some(n), Some(o)) = (&new_id, &old_id)
-            && n != o {
-                return Err(Error::Install(format!("the update is a different app ({n}, not {o})")));
-            }
+            && n != o
+        {
+            return Err(Error::Install(format!("the update is a different app ({n}, not {o})")));
+        }
         if let Some(team) = team_id(old) {
-            let verified = Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(new).output().is_ok_and(|o| o.status.success());
+            let verified = Command::new("/usr/bin/codesign")
+                .args(["--verify", "--deep", "--strict"])
+                .arg(new)
+                .output()
+                .is_ok_and(|o| o.status.success());
             if !verified {
                 return Err(Error::Install("the update's code signature isn't valid".into()));
             }
@@ -337,7 +361,9 @@ mod macos {
     /// Atomically exchanges `new` and `old`; `new` then holds the old app.
     fn swap(new: &Path, old: &Path) -> Result<()> {
         use std::os::unix::ffi::OsStrExt;
-        let c = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes()).map_err(|_| Error::Install("path has a NUL".into()));
+        let c = |p: &Path| {
+            std::ffi::CString::new(p.as_os_str().as_bytes()).map_err(|_| Error::Install("path has a NUL".into()))
+        };
         let (from, to) = (c(new)?, c(old)?);
         // SAFETY: both are valid NUL-terminated paths.
         let rc = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_SWAP) };
@@ -384,7 +410,11 @@ mod macos {
             "do shell script \"{}\" with administrator privileges",
             script.replace('\\', "\\\\").replace('"', "\\\"")
         );
-        let out = Command::new("/usr/bin/osascript").arg("-e").arg(applescript).output().map_err(|e| Error::Install(e.to_string()))?;
+        let out = Command::new("/usr/bin/osascript")
+            .arg("-e")
+            .arg(applescript)
+            .output()
+            .map_err(|e| Error::Install(e.to_string()))?;
         if out.status.success() {
             Ok(())
         } else {
@@ -412,7 +442,12 @@ mod macos {
         }
 
         fn zip_dir(src_parent: &Path, name: &str, out: &Path) {
-            let ok = Command::new("/usr/bin/ditto").args(["-c", "-k", "--keepParent"]).arg(src_parent.join(name)).arg(out).status().unwrap();
+            let ok = Command::new("/usr/bin/ditto")
+                .args(["-c", "-k", "--keepParent"])
+                .arg(src_parent.join(name))
+                .arg(out)
+                .status()
+                .unwrap();
             assert!(ok.success());
         }
 
@@ -457,10 +492,14 @@ mod linux {
     pub fn replace_file(new: &Path, target: &Path) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
         let dir = target.parent().ok_or_else(|| Error::Install("the AppImage has no folder".into()))?;
-        let tmp = tempfile::Builder::new().prefix(".rune-sparkle-").tempfile_in(dir).map_err(Error::io("writing beside the AppImage", dir))?;
+        let tmp = tempfile::Builder::new()
+            .prefix(".rune-sparkle-")
+            .tempfile_in(dir)
+            .map_err(Error::io("writing beside the AppImage", dir))?;
         std::fs::copy(new, tmp.path()).map_err(Error::io("copying the new AppImage", tmp.path()))?;
         let mode = std::fs::metadata(target).map(|m| m.permissions().mode()).unwrap_or(0o755) | 0o111;
-        std::fs::set_permissions(tmp.path(), std::fs::Permissions::from_mode(mode)).map_err(Error::io("making the AppImage executable", tmp.path()))?;
+        std::fs::set_permissions(tmp.path(), std::fs::Permissions::from_mode(mode))
+            .map_err(Error::io("making the AppImage executable", tmp.path()))?;
         tmp.persist(target).map_err(|e| Error::io("replacing the AppImage", target)(e.error))?;
         Ok(())
     }
@@ -488,17 +527,27 @@ mod linux {
         };
         let f = file.as_os_str();
         let candidates: Vec<Vec<&std::ffi::OsStr>> = match kind {
-            PackageKind::Deb if has("apt-get") => vec![vec!["apt-get".as_ref(), "install".as_ref(), "-y".as_ref(), "--allow-downgrades".as_ref(), f]],
+            PackageKind::Deb if has("apt-get") => {
+                vec![vec!["apt-get".as_ref(), "install".as_ref(), "-y".as_ref(), "--allow-downgrades".as_ref(), f]]
+            }
             PackageKind::Deb => vec![vec!["dpkg".as_ref(), "-i".as_ref(), f]],
             PackageKind::Rpm if has("dnf") => vec![vec!["dnf".as_ref(), "install".as_ref(), "-y".as_ref(), f]],
-            PackageKind::Rpm if has("zypper") => vec![vec!["zypper".as_ref(), "--non-interactive".as_ref(), "install".as_ref(), "--allow-unsigned-rpm".as_ref(), f]],
+            PackageKind::Rpm if has("zypper") => vec![vec![
+                "zypper".as_ref(),
+                "--non-interactive".as_ref(),
+                "install".as_ref(),
+                "--allow-unsigned-rpm".as_ref(),
+                f,
+            ]],
             PackageKind::Rpm => vec![vec!["rpm".as_ref(), "-U".as_ref(), f]],
             _ => return Err(Error::Unsupported("not a system package".into())),
         };
         let Some(mut cmd) = candidates.first().and_then(|args| as_root(args)) else {
             // No way to ask for root: hand the file to the desktop's software installer.
             spawn_detached(Command::new("xdg-open").arg(file))?;
-            return Err(Error::Unsupported("opened the package in the system's software installer; finish the update there".into()));
+            return Err(Error::Unsupported(
+                "opened the package in the system's software installer; finish the update there".into(),
+            ));
         };
         let out = cmd.output().map_err(|e| Error::Install(format!("couldn't run pkexec: {e}")))?;
         match out.status.code() {
@@ -535,8 +584,12 @@ mod windows {
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::process::CommandExt;
     use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
-    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
-    use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
+    };
 
     fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
         s.encode_wide().chain(std::iter::once(0)).collect()
@@ -567,7 +620,11 @@ mod windows {
         info.nShow = 1; // SW_SHOWNORMAL
         // SAFETY: info points at valid, NUL-terminated strings for the call.
         if unsafe { ShellExecuteExW(&mut info) } == 0 {
-            return Err(Error::Install(format!("couldn't start {}: {}", file.display(), std::io::Error::last_os_error())));
+            return Err(Error::Install(format!(
+                "couldn't start {}: {}",
+                file.display(),
+                std::io::Error::last_os_error()
+            )));
         }
         let mut code = 0u32;
         if !info.hProcess.is_null() {
@@ -591,7 +648,11 @@ mod windows {
     pub fn start_helper(plan: &HelperPlan) -> Result<()> {
         let exe = current_exe()?;
         let base = std::env::temp_dir();
-        let dir = tempfile::Builder::new().prefix("rune-sparkle-helper-").tempdir_in(&base).map_err(Error::io("preparing the update", &base))?.keep();
+        let dir = tempfile::Builder::new()
+            .prefix("rune-sparkle-helper-")
+            .tempdir_in(&base)
+            .map_err(Error::io("preparing the update", &base))?
+            .keep();
         let helper = dir.join(exe.file_name().unwrap_or_default());
         std::fs::copy(&exe, &helper).map_err(Error::io("preparing the update helper", &helper))?;
         if let Some(app_dir) = exe.parent() {
@@ -602,7 +663,8 @@ mod windows {
             }
         }
         let plan_path = dir.join("plan.json");
-        std::fs::write(&plan_path, serde_json::to_vec_pretty(plan).expect("plan serializes")).map_err(Error::io("writing the update plan", &plan_path))?;
+        std::fs::write(&plan_path, serde_json::to_vec_pretty(plan).expect("plan serializes"))
+            .map_err(Error::io("writing the update plan", &plan_path))?;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         Command::new(&helper)
@@ -639,7 +701,10 @@ mod windows {
         match plan.package {
             PackageKind::Exe => run_installer(&plan.file, &args, log)?,
             PackageKind::Msi => {
-                let msiexec = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows")).join(r"System32\msiexec.exe");
+                let msiexec = std::env::var_os("SystemRoot")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| PathBuf::from(r"C:\Windows"))
+                    .join(r"System32\msiexec.exe");
                 run_installer(&msiexec, &format!("/i \"{}\" {args}", plan.file.display()), log)?
             }
             PackageKind::Zip => {
@@ -698,7 +763,8 @@ mod tests {
 
         let archive = dir.path().join("App-2.tar.gz");
         {
-            let gz = flate2::write::GzEncoder::new(std::fs::File::create(&archive).unwrap(), flate2::Compression::fast());
+            let gz =
+                flate2::write::GzEncoder::new(std::fs::File::create(&archive).unwrap(), flate2::Compression::fast());
             let mut tar = tar::Builder::new(gz);
             let mut h = tar::Header::new_gnu();
             h.set_size(3);

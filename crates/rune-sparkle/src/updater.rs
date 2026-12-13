@@ -41,7 +41,12 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn new(feed_url: &str, public_key: &str, version: impl Into<String>, app_id: impl Into<String>) -> Result<Config> {
+    pub fn new(
+        feed_url: &str,
+        public_key: &str,
+        version: impl Into<String>,
+        app_id: impl Into<String>,
+    ) -> Result<Config> {
         Ok(Config {
             feed_url: Url::parse(feed_url).map_err(|e| Error::Feed(format!("bad feed URL {feed_url:?}: {e}")))?,
             public_key: PublicKey::from_base64(public_key)?,
@@ -125,7 +130,10 @@ impl Updater {
     /// An updater using the built-in HTTPS client.
     #[cfg(feature = "http")]
     pub fn new(config: Config) -> Result<Updater> {
-        let agent = config.user_agent.clone().unwrap_or_else(|| format!("{} rune-sparkle/{}", config.app_id, env!("CARGO_PKG_VERSION")));
+        let agent = config
+            .user_agent
+            .clone()
+            .unwrap_or_else(|| format!("{} rune-sparkle/{}", config.app_id, env!("CARGO_PKG_VERSION")));
         Self::with_fetch(config, Arc::new(download::HttpFetch::new(&agent)))
     }
 
@@ -170,7 +178,8 @@ impl Updater {
     pub fn fetch_appcast(&self) -> Result<Appcast> {
         let data = download::get_bytes(self.fetch.as_ref(), self.config.feed_url.as_str(), MAX_FEED_BYTES)?;
         let content = crate::signature::verify_feed(&data, &self.config.public_key, self.config.feed_signing)?;
-        let options = ParseOptions { base_url: Some(self.config.feed_url.clone()), languages: self.config.languages.clone() };
+        let options =
+            ParseOptions { base_url: Some(self.config.feed_url.clone()), languages: self.config.languages.clone() };
         Appcast::parse_with(content, &options)
     }
 
@@ -182,10 +191,13 @@ impl Updater {
             CheckKind::UserInitiated => select::choose(&appcast, &self.host, None),
             CheckKind::Background => {
                 let mut state = self.store.load();
-                let background = Background { rollout_group: state.rollout_group(), skipped: state.skipped.clone(), now };
+                let background =
+                    Background { rollout_group: state.rollout_group(), skipped: state.skipped.clone(), now };
                 let _ = self.store.save(&state);
                 match select::choose(&appcast, &self.host, Some(&background)) {
-                    Outcome::Available(u) if !u.critical && state.is_snoozed(&u.item.version, now) => Outcome::UpToDate { latest: Some(Box::new(u.item.clone())) },
+                    Outcome::Available(u) if !u.critical && state.is_snoozed(&u.item.version, now) => {
+                        Outcome::UpToDate { latest: Some(Box::new(u.item.clone())) }
+                    }
                     other => other,
                 }
             }
@@ -196,7 +208,10 @@ impl Updater {
 
     /// Whether an automatic check is due, `interval` after the last one.
     pub fn is_check_due(&self, interval: Duration) -> bool {
-        self.store.load().last_check_time().is_none_or(|last| SystemTime::now().duration_since(last).map_or(true, |since| since >= interval))
+        self.store
+            .load()
+            .last_check_time()
+            .is_none_or(|last| SystemTime::now().duration_since(last).map_or(true, |since| since >= interval))
     }
 
     /// Fetches the update's release notes: the `releaseNotesLink` (checked
@@ -229,7 +244,12 @@ impl Updater {
     }
 
     /// Downloads the update and verifies its EdDSA signature.
-    pub fn download(&self, update: &Update, mut progress: impl FnMut(Progress), cancel: &CancelToken) -> Result<Downloaded> {
+    pub fn download(
+        &self,
+        update: &Update,
+        mut progress: impl FnMut(Progress),
+        cancel: &CancelToken,
+    ) -> Result<Downloaded> {
         let (Some(enclosure), Some(package)) = (&update.enclosure, update.package) else {
             return Err(Error::Unsupported("this update is downloaded from its web page".into()));
         };
@@ -316,7 +336,13 @@ mod tests {
         fixture_trusting(feed, files, key, &key.public_key(), sign_feed)
     }
 
-    fn fixture_trusting(feed: &str, files: &[(&str, &[u8])], key: &PrivateKey, trusted: &PublicKey, sign_feed: bool) -> Fixture {
+    fn fixture_trusting(
+        feed: &str,
+        files: &[(&str, &[u8])],
+        key: &PrivateKey,
+        trusted: &PublicKey,
+        sign_feed: bool,
+    ) -> Fixture {
         let dir = tempfile::tempdir().unwrap();
         let mut fetch = MemoryFetch::default();
         let feed_bytes = if sign_feed { key.sign_feed(feed.as_bytes()) } else { feed.as_bytes().to_vec() };

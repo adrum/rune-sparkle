@@ -160,10 +160,14 @@ mod tests {
             }
         }
         assert!(files.len() > 10);
-        let opts = ParseOptions { languages: vec!["en".into()], base_url: Some("https://example.com/feed/appcast.xml".parse().unwrap()) };
+        let opts = ParseOptions {
+            languages: vec!["en".into()],
+            base_url: Some("https://example.com/feed/appcast.xml".parse().unwrap()),
+        };
         for path in files {
             let feed = Appcast::parse_with(&std::fs::read(&path).unwrap(), &opts).unwrap();
-            let again = Appcast::parse_with(feed.to_xml().as_bytes(), &opts).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            let again = Appcast::parse_with(feed.to_xml().as_bytes(), &opts)
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             // Localized variants collapse to the chosen one; versions taken
             // from enclosure attributes are written as elements.
             let normalize = |mut f: Appcast| {

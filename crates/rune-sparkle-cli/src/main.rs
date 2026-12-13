@@ -7,12 +7,18 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
-use rune_sparkle::appcast::{Appcast, CriticalUpdate, Description, DescriptionFormat, Enclosure, Item, ParseOptions, ReleaseNotesLink};
+use rune_sparkle::appcast::{
+    Appcast, CriticalUpdate, Description, DescriptionFormat, Enclosure, Item, ParseOptions, ReleaseNotesLink,
+};
 use rune_sparkle::signature::{FeedSigning, PrivateKey, verify_feed};
 use rune_sparkle::{PackageKind, PublicKey};
 
 #[derive(Parser)]
-#[command(name = "rune-sparkle", version, about = "Keys, signatures and appcasts for Sparkle, WinSparkle and rune-sparkle updates")]
+#[command(
+    name = "rune-sparkle",
+    version,
+    about = "Keys, signatures and appcasts for Sparkle, WinSparkle and rune-sparkle updates"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -220,7 +226,9 @@ fn read(path: &Path) -> Result<Vec<u8>, String> {
 
 fn write(path: &Path, data: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension("rune-sparkle-tmp");
-    std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| format!("can't write {}: {e}", path.display()))
+    std::fs::write(&tmp, data)
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .map_err(|e| format!("can't write {}: {e}", path.display()))
 }
 
 fn write_new_secret(path: &Path, secret: &str) -> Result<(), String> {
@@ -238,7 +246,8 @@ fn add(a: AddArgs) -> Result<(), String> {
     let mut feed = if a.appcast.exists() {
         let data = read(&a.appcast)?;
         let content = rune_sparkle::signature::split_signed_feed(&data).map_or(&data[..], |f| f.content).to_vec();
-        Appcast::parse_with(&content, &ParseOptions { languages: vec!["en".into()], ..Default::default() }).map_err(|e| format!("{}: {e}", a.appcast.display()))?
+        Appcast::parse_with(&content, &ParseOptions { languages: vec!["en".into()], ..Default::default() })
+            .map_err(|e| format!("{}: {e}", a.appcast.display()))?
     } else {
         let mut feed = Appcast::default();
         feed.title = a.feed_title.clone();
@@ -246,7 +255,10 @@ fn add(a: AddArgs) -> Result<(), String> {
     };
 
     if PackageKind::detect(&a.url, None).is_none() {
-        eprintln!("warning: {} has no extension rune-sparkle recognizes; apps will guess its type from sparkle:os", a.url);
+        eprintln!(
+            "warning: {} has no extension rune-sparkle recognizes; apps will guess its type from sparkle:os",
+            a.url
+        );
     }
     let (signature, length) = key.sign_file(&a.file).map_err(|e| e.to_string())?;
     let mut enclosure = Enclosure::default();
@@ -279,7 +291,11 @@ fn add(a: AddArgs) -> Result<(), String> {
     if a.short_version.is_some() {
         item.short_version = a.short_version.clone();
     }
-    item.title = a.title.clone().or_else(|| item.title.clone()).or_else(|| Some(a.short_version.clone().unwrap_or_else(|| a.version.clone())));
+    item.title = a
+        .title
+        .clone()
+        .or_else(|| item.title.clone())
+        .or_else(|| Some(a.short_version.clone().unwrap_or_else(|| a.version.clone())));
     item.pub_date = a.pub_date.clone().or_else(|| item.pub_date.clone()).or_else(|| Some(httpdate_now()));
     if let Some(link) = &a.release_notes_link {
         item.release_notes = Some(ReleaseNotesLink { url: link.clone(), ed_signature: None, length: None });
@@ -353,7 +369,8 @@ fn httpdate_now() -> String {
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + i64::from(month <= 2);
     let weekday = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][days.rem_euclid(7) as usize];
-    let mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(month - 1) as usize];
+    let mon =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(month - 1) as usize];
     format!("{weekday}, {d:02} {mon} {year} {h:02}:{m:02}:{s:02} +0000")
 }
 

@@ -194,11 +194,13 @@ pub fn attach<S: HasUpdater>(handle: AppHandle<S>, updater: Updater, options: Op
         if updater.can_update() && updater.automatic_checks() != Some(false) {
             let driver = driver.clone();
             let updater = updater.clone();
-            spawn("rune-sparkle schedule", move || loop {
-                if updater.is_check_due(interval) {
-                    (driver.0)(Action::CheckInBackground);
+            spawn("rune-sparkle schedule", move || {
+                loop {
+                    if updater.is_check_due(interval) {
+                        (driver.0)(Action::CheckInBackground);
+                    }
+                    std::thread::sleep(interval.min(Duration::from_secs(60 * 60)));
                 }
-                std::thread::sleep(interval.min(Duration::from_secs(60 * 60)));
             });
         }
     }
@@ -237,7 +239,13 @@ fn close_window<S: HasUpdater>(s: &mut S) {
     }
 }
 
-fn run<S: HasUpdater>(action: Action, handle: &AppHandle<S>, updater: &Arc<Updater>, options: &Options, cancel: &Arc<Mutex<Option<CancelToken>>>) {
+fn run<S: HasUpdater>(
+    action: Action,
+    handle: &AppHandle<S>,
+    updater: &Arc<Updater>,
+    options: &Options,
+    cancel: &Arc<Mutex<Option<CancelToken>>>,
+) {
     match action {
         Action::CheckNow | Action::CheckInBackground => {
             let background = action == Action::CheckInBackground;
@@ -256,7 +264,9 @@ fn run<S: HasUpdater>(action: Action, handle: &AppHandle<S>, updater: &Arc<Updat
                         let notes = updater.release_notes(&update).ok().flatten();
                         Phase::Available { update, notes }
                     }
-                    Ok(Outcome::UpToDate { latest }) => Phase::UpToDate { latest: latest.map(|i| i.display_version().to_string()) },
+                    Ok(Outcome::UpToDate { latest }) => {
+                        Phase::UpToDate { latest: latest.map(|i| i.display_version().to_string()) }
+                    }
                     Err(e) => Phase::Failed(e.to_string()),
                 };
                 let show = !background || matches!(phase, Phase::Available { .. });
@@ -293,7 +303,8 @@ fn run<S: HasUpdater>(action: Action, handle: &AppHandle<S>, updater: &Arc<Updat
             let (updater, delay) = (updater.clone(), options.remind_later);
             handle.update(move |s, _| {
                 if let Phase::Available { update, .. } = &s.updater_ui().phase {
-                    let _ = if action == Action::Skip { updater.skip(update) } else { updater.remind_later(update, delay) };
+                    let _ =
+                        if action == Action::Skip { updater.skip(update) } else { updater.remind_later(update, delay) };
                 }
                 s.updater_ui_mut().phase = Phase::Idle;
                 close_window(s);
@@ -311,7 +322,10 @@ fn run<S: HasUpdater>(action: Action, handle: &AppHandle<S>, updater: &Arc<Updat
         Action::Close => {
             handle.update(|s, _| {
                 let ui = s.updater_ui_mut();
-                if !matches!(ui.phase, Phase::Downloading { .. } | Phase::Installing | Phase::Relaunching | Phase::Unavailable(_)) {
+                if !matches!(
+                    ui.phase,
+                    Phase::Downloading { .. } | Phase::Installing | Phase::Relaunching | Phase::Unavailable(_)
+                ) {
                     ui.phase = Phase::Idle;
                 }
                 close_window(s);
@@ -372,7 +386,9 @@ fn check_now<S: HasUpdater>(s: &mut S, _: &mut Tx) {
 
 /// The standalone update window.
 pub fn window<S: HasUpdater>() -> SharedWindowSpec<S> {
-    SharedWindowSpec::new(WINDOW_KEY, "Software Update", (560.0, 440.0), view::<S>).min_size((440.0, 260.0)).on_close_request(close_requested::<S> as fn(&mut S, &mut Tx) -> CloseResponse)
+    SharedWindowSpec::new(WINDOW_KEY, "Software Update", (560.0, 440.0), view::<S>)
+        .min_size((440.0, 260.0))
+        .on_close_request(close_requested::<S> as fn(&mut S, &mut Tx) -> CloseResponse)
 }
 
 fn close_requested<S: HasUpdater>(s: &mut S, _: &mut Tx) -> CloseResponse {
@@ -389,7 +405,8 @@ pub fn view<S: HasUpdater>(s: &S, cx: &mut Cx<S>) -> El {
     let k = Kit::neutral(cx.system_dark());
     let ui = s.updater_ui();
     let name = if ui.app_name.is_empty() { "this app" } else { ui.app_name.as_str() };
-    let heading = |t: String| text(t).font(rune::TextStyle::new(17.0, 700.0)).color(k.c.text_base).role("heading").level(1);
+    let heading =
+        |t: String| text(t).font(rune::TextStyle::new(17.0, 700.0)).color(k.c.text_base).role("heading").level(1);
     let body = |t: String| text(t).color(k.c.text_muted).wrap();
 
     let button = |label: &str, variant: ButtonVariant, action: Action| {
@@ -397,10 +414,7 @@ pub fn view<S: HasUpdater>(s: &S, cx: &mut Cx<S>) -> El {
     };
 
     let content: Vec<El> = match &ui.phase {
-        Phase::Idle | Phase::Checking => vec![
-            heading("Checking for updates…".into()),
-            Progress::new(None).build(&k),
-        ],
+        Phase::Idle | Phase::Checking => vec![heading("Checking for updates…".into()), Progress::new(None).build(&k)],
         Phase::UpToDate { .. } => vec![
             heading("You're up to date".into()),
             body(format!("{name} {} is the newest version available.", ui.current_version)),
@@ -449,7 +463,10 @@ pub fn view<S: HasUpdater>(s: &S, cx: &mut Cx<S>) -> El {
         Phase::Failed(message) => vec![
             heading("The update didn't work".into()),
             body(message.clone()),
-            row().gap(8.0).justify_end().w_full()
+            row()
+                .gap(8.0)
+                .justify_end()
+                .w_full()
                 .child(button("Close", ButtonVariant::Neutral, Action::Close))
                 .child(button("Try Again", ButtonVariant::Contrast, Action::CheckNow)),
         ],
@@ -500,7 +517,12 @@ pub fn html_to_markdown(html: &str) -> String {
         let tag = &rest[lt + 1..lt + gt];
         rest = &rest[lt + gt + 1..];
         let closing = tag.starts_with('/');
-        let name: String = tag.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+        let name: String = tag
+            .trim_start_matches('/')
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect::<String>()
+            .to_ascii_lowercase();
         match (name.as_str(), closing) {
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => {
                 let level = name[1..].parse::<usize>().unwrap_or(2).min(4);
@@ -607,7 +629,9 @@ fn decode_entities(s: &str) -> String {
             "mdash" => Some('—'),
             "ndash" => Some('–'),
             "hellip" => Some('…'),
-            e if e.starts_with("#x") || e.starts_with("#X") => u32::from_str_radix(&e[2..], 16).ok().and_then(char::from_u32),
+            e if e.starts_with("#x") || e.starts_with("#X") => {
+                u32::from_str_radix(&e[2..], 16).ok().and_then(char::from_u32)
+            }
             e if e.starts_with('#') => e[1..].parse().ok().and_then(char::from_u32),
             _ => None,
         };
@@ -633,7 +657,10 @@ mod tests {
     fn html_notes_become_markdown() {
         let html = "<h2>What&#8217;s new</h2>\n<p>Fixes a crash on <strong>launch</strong>.</p>\n<ul>\n  <li>Filter is a toolbar item &amp; movable.</li>\n  <li>See <a href=\"https://x/notes\">notes</a></li>\n</ul>";
         let md = html_to_markdown(html);
-        assert_eq!(md, "## What\u{2019}s new\n\nFixes a crash on **launch**.\n\n- Filter is a toolbar item & movable.\n- See [notes](https://x/notes)");
+        assert_eq!(
+            md,
+            "## What\u{2019}s new\n\nFixes a crash on **launch**.\n\n- Filter is a toolbar item & movable.\n- See [notes](https://x/notes)"
+        );
     }
 
     #[test]

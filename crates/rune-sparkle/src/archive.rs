@@ -13,7 +13,9 @@ pub fn extract(archive: &Path, kind: PackageKind, dest: &Path) -> Result<()> {
     match kind {
         // ditto keeps what macOS bundles need (symlinks inside frameworks,
         // extended attributes, code signatures) exactly as Sparkle does.
-        PackageKind::Zip if cfg!(target_os = "macos") => run(Command::new("/usr/bin/ditto").arg("-x").arg("-k").arg(archive).arg(dest), "ditto"),
+        PackageKind::Zip if cfg!(target_os = "macos") => {
+            run(Command::new("/usr/bin/ditto").arg("-x").arg("-k").arg(archive).arg(dest), "ditto")
+        }
         PackageKind::Zip => extract_zip(archive, dest),
         PackageKind::TarGz => unpack_tar(flate2::read::GzDecoder::new(open(archive)?), dest),
         PackageKind::TarBz2 => unpack_tar(bzip2::read::BzDecoder::new(open(archive)?), dest),
@@ -57,11 +59,20 @@ fn unpack_tar(reader: impl std::io::Read, dest: &Path) -> Result<()> {
 
 #[cfg(target_os = "macos")]
 fn extract_dmg(dmg: &Path, dest: &Path) -> Result<()> {
-    let mount = tempfile::Builder::new().prefix("rune-sparkle-dmg").tempdir().map_err(Error::io("mounting the disk image", dmg))?;
+    let mount = tempfile::Builder::new()
+        .prefix("rune-sparkle-dmg")
+        .tempdir()
+        .map_err(Error::io("mounting the disk image", dmg))?;
     let mut attach = Command::new("/usr/bin/hdiutil");
-    attach.args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint"]).arg(mount.path()).arg(dmg);
+    attach
+        .args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint"])
+        .arg(mount.path())
+        .arg(dmg);
     // Images with a license agreement ask on stdin.
-    attach.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+    attach
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
     let mut child = attach.spawn().map_err(|e| Error::Install(format!("couldn't run hdiutil: {e}")))?;
     if let Some(mut stdin) = child.stdin.take() {
         use std::io::Write;
@@ -69,10 +80,15 @@ fn extract_dmg(dmg: &Path, dest: &Path) -> Result<()> {
     }
     let out = child.wait_with_output().map_err(|e| Error::Install(e.to_string()))?;
     if !out.status.success() {
-        return Err(Error::Install(format!("couldn't mount the disk image: {}", String::from_utf8_lossy(&out.stderr).trim())));
+        return Err(Error::Install(format!(
+            "couldn't mount the disk image: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        )));
     }
     let copied = (|| {
-        for entry in std::fs::read_dir(mount.path()).map_err(Error::io("reading the disk image", mount.path()))?.flatten() {
+        for entry in
+            std::fs::read_dir(mount.path()).map_err(Error::io("reading the disk image", mount.path()))?.flatten()
+        {
             let path = entry.path();
             if path.extension().is_some_and(|e| e == "app") {
                 let target = dest.join(entry.file_name());
@@ -91,9 +107,10 @@ pub fn find_app_bundle(dir: &Path, preferred_name: Option<&std::ffi::OsStr>) -> 
     let mut found = Vec::new();
     collect_bundles(dir, 0, &mut found);
     if let Some(name) = preferred_name
-        && let Some(hit) = found.iter().find(|p| p.file_name() == Some(name)) {
-            return Some(hit.clone());
-        }
+        && let Some(hit) = found.iter().find(|p| p.file_name() == Some(name))
+    {
+        return Some(hit.clone());
+    }
     (found.len() == 1).then(|| found.remove(0))
 }
 
@@ -116,7 +133,8 @@ fn collect_bundles(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
 /// The folder an archive's contents live in: its single top-level folder,
 /// if that's all it holds, else `dir` itself.
 pub fn content_root(dir: &Path) -> PathBuf {
-    let entries: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.file_name() != "__MACOSX").collect();
+    let entries: Vec<_> =
+        std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.file_name() != "__MACOSX").collect();
     match entries.as_slice() {
         [only] if only.file_type().is_ok_and(|t| t.is_dir()) => only.path(),
         _ => dir.to_path_buf(),

@@ -46,7 +46,8 @@ fn system_languages() -> Vec<String> {
 fn system_languages() -> Vec<String> {
     // AppleLanguages, without linking CoreFoundation: `defaults` prints a
     // plist array such as ( "en-US", "de-DE" ).
-    let Ok(out) = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output() else {
+    let Ok(out) = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output()
+    else {
         return Vec::new();
     };
     String::from_utf8_lossy(&out.stdout)

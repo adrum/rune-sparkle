@@ -76,7 +76,10 @@ fn main() {
             ("up-to-date", |s| s.updates.phase = Phase::UpToDate { latest: Some("0.3.2".into()) }),
             ("downloading", |s| s.updates.phase = Phase::Downloading { update: sample_update(), fraction: Some(0.42) }),
             ("installing", |s| s.updates.phase = Phase::Installing),
-            ("failed", |s| s.updates.phase = Phase::Failed("the update's signature didn't verify: the signature doesn't match the file".into())),
+            ("failed", |s| {
+                s.updates.phase =
+                    Phase::Failed("the update's signature didn't verify: the signature doesn't match the file".into())
+            }),
             ("unavailable", |s| s.updates.phase = Phase::Unavailable("This copy is updated by Flatpak.".into())),
         ],
         ..AppSpec::new("Software Update", (560.0, 440.0), init, rune_sparkle_ui::view::<State>)

@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use rune_sparkle::appcast::{Appcast, DescriptionFormat, ParseOptions};
-use rune_sparkle::select::{choose, Background, Host, Outcome};
+use rune_sparkle::select::{Background, Host, Outcome, choose};
 use rune_sparkle::{Arch, Installation, Os, PackageKind, Platform};
 
 fn load(path: &str) -> Appcast {
@@ -117,11 +117,20 @@ fn sparkle_minimum_autoupdate_version() {
 
 #[test]
 fn sparkle_localized_release_notes() {
-    let data = std::fs::read(format!("{}/tests/fixtures/sparkle/testlocalizedreleasenotesappcast.xml", env!("CARGO_MANIFEST_DIR"))).unwrap();
-    for (langs, expected) in [(vec!["es".to_string()], "es"), (vec!["en".to_string()], "en"), (vec!["fr".to_string()], "en")] {
+    let data = std::fs::read(format!(
+        "{}/tests/fixtures/sparkle/testlocalizedreleasenotesappcast.xml",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    for (langs, expected) in
+        [(vec!["es".to_string()], "es"), (vec!["en".to_string()], "en"), (vec!["fr".to_string()], "en")]
+    {
         let feed = Appcast::parse_with(&data, &ParseOptions { languages: langs, ..Default::default() }).unwrap();
         for item in &feed.items {
-            assert_eq!(item.release_notes.as_ref().unwrap().url, format!("https://sparkle-project.org/notes.{expected}.html"));
+            assert_eq!(
+                item.release_notes.as_ref().unwrap().url,
+                format!("https://sparkle-project.org/notes.{expected}.html")
+            );
         }
     }
 }
@@ -220,9 +229,15 @@ fn unified_feed_for_every_platform() {
     let cases: Vec<(Host, &str)> = vec![
         (win(Arch::X64, "0.3.2"), "desktop/windows-x86_64/ButlerFS-0.4.0-x64-setup.exe"),
         (win(Arch::Arm64, "0.3.2"), "desktop/windows-arm64/ButlerFS-0.4.0-arm64-setup.exe"),
-        (linux(Arch::X64, Installation::AppImage { path: "/a".into() }), "desktop/linux-x86_64/ButlerFS-0.4.0-x86_64.AppImage"),
+        (
+            linux(Arch::X64, Installation::AppImage { path: "/a".into() }),
+            "desktop/linux-x86_64/ButlerFS-0.4.0-x86_64.AppImage",
+        ),
         (linux(Arch::X64, Installation::Deb), "desktop/linux-x86_64/butlerfs_0.4.0_amd64.deb"),
-        (linux(Arch::Arm64, Installation::AppImage { path: "/a".into() }), "desktop/linux-arm64/ButlerFS-0.4.0-aarch64.AppImage"),
+        (
+            linux(Arch::Arm64, Installation::AppImage { path: "/a".into() }),
+            "desktop/linux-arm64/ButlerFS-0.4.0-aarch64.AppImage",
+        ),
         (linux(Arch::Arm64, Installation::Deb), "desktop/linux-arm64/butlerfs_0.4.0_arm64.deb"),
         (mac("0.3.2"), "app/ButlerFS-0.4.0.zip"),
     ];

@@ -45,7 +45,8 @@ fn run(feed: &str, key: &str, relaunch_args: &[String]) -> rune_sparkle::Result<
         Outcome::Available(update) => {
             println!("updating to {}", update.display_version());
             let downloaded = updater.download(&update, |_| {}, &CancelToken::new())?;
-            let options = InstallOptions { relaunch_args: relaunch_args.iter().map(Into::into).collect(), ..Default::default() };
+            let options =
+                InstallOptions { relaunch_args: relaunch_args.iter().map(Into::into).collect(), ..Default::default() };
             if updater.install(&downloaded, &options)? == Installed::QuitToFinish {
                 println!("installed; quitting so the new version starts");
             }

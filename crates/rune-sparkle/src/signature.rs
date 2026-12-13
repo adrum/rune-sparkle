@@ -49,7 +49,9 @@ impl PublicKey {
     /// Checks a base64 signature over `data`.
     pub fn verify(&self, data: &[u8], signature_base64: &str) -> Result<()> {
         let signature = parse_signature(signature_base64)?;
-        self.0.verify_strict(data, &signature).map_err(|_| Error::Signature("the signature doesn't match the file".into()))
+        self.0
+            .verify_strict(data, &signature)
+            .map_err(|_| Error::Signature("the signature doesn't match the file".into()))
     }
 
     /// Checks a base64 signature over a file's contents.
@@ -143,15 +145,20 @@ pub fn verify_feed<'a>(data: &'a [u8], key: &PublicKey, policy: FeedSigning) -> 
             _ => Ok(data),
         };
     };
-    let signature = feed.ed_signature.as_deref().ok_or_else(|| Error::FeedSignature("the signature block has no edSignature".into()))?;
+    let signature = feed
+        .ed_signature
+        .as_deref()
+        .ok_or_else(|| Error::FeedSignature("the signature block has no edSignature".into()))?;
     if let Some(length) = feed.length
-        && length != feed.content.len() as u64 {
-            return Err(Error::FeedSignature(format!(
-                "{length} bytes were signed, but the appcast has {} before its signature",
-                feed.content.len()
-            )));
-        }
-    key.verify(feed.content, signature).map_err(|_| Error::FeedSignature("the signature doesn't match the appcast".into()))?;
+        && length != feed.content.len() as u64
+    {
+        return Err(Error::FeedSignature(format!(
+            "{length} bytes were signed, but the appcast has {} before its signature",
+            feed.content.len()
+        )));
+    }
+    key.verify(feed.content, signature)
+        .map_err(|_| Error::FeedSignature("the signature doesn't match the appcast".into()))?;
     Ok(feed.content)
 }
 
@@ -208,7 +215,8 @@ mod signing {
         /// or of the older 96-byte form. Whitespace is ignored.
         pub fn from_base64(s: &str) -> Result<PrivateKey> {
             let cleaned: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-            let bytes = STANDARD.decode(cleaned).map_err(|e| Error::Key(format!("private key: not valid base64 ({e})")))?;
+            let bytes =
+                STANDARD.decode(cleaned).map_err(|e| Error::Key(format!("private key: not valid base64 ({e})")))?;
             match bytes.len() {
                 32 => Ok(Self::from_seed(bytes.as_slice().try_into().expect("32 bytes"))),
                 96 => {
@@ -221,7 +229,9 @@ mod signing {
                     }
                     Ok(PrivateKey { inner: Inner::Expanded(Box::new(esk)), public })
                 }
-                n => Err(Error::Key(format!("private key must decode to 32 bytes (or 96 for the older format), not {n}"))),
+                n => Err(Error::Key(format!(
+                    "private key must decode to 32 bytes (or 96 for the older format), not {n}"
+                ))),
             }
         }
 
@@ -261,7 +271,8 @@ mod signing {
             let signature = self.sign(content);
             let mut out = content.to_vec();
             out.extend_from_slice(
-                format!("<!-- sparkle-signatures:\nedSignature: {signature}\nlength: {}\n-->\n", content.len()).as_bytes(),
+                format!("<!-- sparkle-signatures:\nedSignature: {signature}\nlength: {}\n-->\n", content.len())
+                    .as_bytes(),
             );
             out
         }
@@ -275,8 +286,8 @@ mod tests {
     // WinSparkle's test vectors (tests/eddsa.cpp).
     const WS_PUBLIC: &str = "G67rL6eZhgVbnl1nnphlrq7M3RuVXvaxqTqEexPcYAE=";
     const WS_PAYLOAD1: &[u8] = &[
-        0x00, 0x01, 0x02, 0x03, 0x0d, 0x0a, 0x7f, 0x80, 0xfe, 0xff, b'W', b'i', b'n', b'S', b'p', b'a', b'r', b'k', b'l',
-        b'e', 0x00,
+        0x00, 0x01, 0x02, 0x03, 0x0d, 0x0a, 0x7f, 0x80, 0xfe, 0xff, b'W', b'i', b'n', b'S', b'p', b'a', b'r', b'k',
+        b'l', b'e', 0x00,
     ];
     const WS_PAYLOAD1_SIG: &str =
         "hK57iDPc5XJMtPRRYu+P8hYeXzFU3cduE18jhYVkHkEm7jlkcxJo2/eoQoFe6ZJrxPDEBTIKoysMe5I5eQXmCg==";
@@ -295,9 +306,21 @@ mod tests {
     #[test]
     fn rfc8032_vectors() {
         let cases = [
-            ("11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=", "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==", &[][..]),
-            ("PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=", "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA==", &[0x72][..]),
-            ("/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=", "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==", &[0xaf, 0x82][..]),
+            (
+                "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+                "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==",
+                &[][..],
+            ),
+            (
+                "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+                "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA==",
+                &[0x72][..],
+            ),
+            (
+                "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+                "YpHWV97sJAJIJ+acOr4BowzlSKKEdDpEXjaA19taw6wY/5tTjRbykK5n92CYTcZZSnwV6XFu0o3AJ77O6h7ECg==",
+                &[0xaf, 0x82][..],
+            ),
         ];
         for (key, sig, msg) in cases {
             PublicKey::from_base64(key).unwrap().verify(msg, sig).unwrap();
@@ -309,8 +332,17 @@ mod tests {
         let key = PublicKey::from_base64(WS_PUBLIC).unwrap();
         assert!(key.verify(b"\0", "").is_err());
         // Truncated, and with trailing garbage (WinSparkle's cases).
-        assert!(key.verify(b"\0", "hK57iDPc5XJMtPRRYu+P8hYeXzFU3cduE18jhYVkHkEm7jlkcxJo2/eoQoFe6ZJrxPDEBTIKoysMe5I5eQXm").is_err());
-        assert!(key.verify(b"\0", "hK57iDPc5XJMtPRRYu+P8hYeXzFU3cduE18jhYVkHkEm7jlkcxJo2/eoQoFe6ZJrxPDEBTIKoysMe5I5eQXmCgA=").is_err());
+        assert!(
+            key.verify(b"\0", "hK57iDPc5XJMtPRRYu+P8hYeXzFU3cduE18jhYVkHkEm7jlkcxJo2/eoQoFe6ZJrxPDEBTIKoysMe5I5eQXm")
+                .is_err()
+        );
+        assert!(
+            key.verify(
+                b"\0",
+                "hK57iDPc5XJMtPRRYu+P8hYeXzFU3cduE18jhYVkHkEm7jlkcxJo2/eoQoFe6ZJrxPDEBTIKoysMe5I5eQXmCgA="
+            )
+            .is_err()
+        );
         assert!(PublicKey::from_base64("AAAA").is_err());
     }
 

@@ -97,16 +97,17 @@ impl SkippedUpdate {
         let host_passes_major = self.major_version.as_deref().is_none_or(|m| compare(host_version, m).is_ge());
         if !host_passes_major
             && let (Some(major), Some(item_min)) = (&self.major_version, &item.minimum_autoupdate_version)
-                && compare(major, item_min).is_ge() {
-                    let subrelease_ok = match (&item.ignore_skipped_upgrades_below_version, &self.major_subrelease_version) {
-                        (None, _) => true,
-                        (Some(below), Some(sub)) => compare(sub, below).is_ge(),
-                        (Some(_), None) => false,
-                    };
-                    if subrelease_ok {
-                        return true;
-                    }
-                }
+            && compare(major, item_min).is_ge()
+        {
+            let subrelease_ok = match (&item.ignore_skipped_upgrades_below_version, &self.major_subrelease_version) {
+                (None, _) => true,
+                (Some(below), Some(sub)) => compare(sub, below).is_ge(),
+                (Some(_), None) => false,
+            };
+            if subrelease_ok {
+                return true;
+            }
+        }
         self.minor_version.as_deref().is_some_and(|minor| compare(minor, &item.version).is_ge())
     }
 }
@@ -150,25 +151,36 @@ pub enum Outcome {
     Available(Box<Update>),
     /// Nothing newer that this copy can take. `latest` is the newest item
     /// for this platform, even one this OS is too old for.
-    UpToDate { latest: Option<Box<Item>> },
+    UpToDate {
+        latest: Option<Box<Item>>,
+    },
 }
 
 /// Chooses the update for `host` from `appcast`. Pass `background` for
 /// automatic checks so phased rollouts and skipped versions apply.
 pub fn choose(appcast: &Appcast, host: &Host, background: Option<&Background>) -> Outcome {
-    let candidates: Vec<Update> =
-        appcast.items.iter().filter(|item| item_on_allowed_channel(item, host)).filter_map(|item| candidate(item, host)).collect();
+    let candidates: Vec<Update> = appcast
+        .items
+        .iter()
+        .filter(|item| item_on_allowed_channel(item, host))
+        .filter_map(|item| candidate(item, host))
+        .collect();
 
     let supported = |c: &&Update, test_system: bool, test_major: bool| {
         (!test_system || (os_version_ok(&c.item, host) && hardware_ok(&c.item, host)))
             && (!test_major || !c.major_upgrade)
-            && background.is_none_or(|bg| rollout_ok(c, bg) && !bg.skipped.as_ref().is_some_and(|s| s.skips(&c.item, &host.version)))
+            && background.is_none_or(|bg| {
+                rollout_ok(c, bg) && !bg.skipped.as_ref().is_some_and(|s| s.skips(&c.item, &host.version))
+            })
     };
     let newest = |test_system: bool, test_major: bool| {
-        candidates.iter().filter(|c| supported(c, test_system, test_major)).fold(None::<&Update>, |best, c| match best {
-            Some(b) if compare(&b.item.version, &c.item.version).is_ge() => Some(b),
-            _ => Some(c),
-        })
+        candidates.iter().filter(|c| supported(c, test_system, test_major)).fold(
+            None::<&Update>,
+            |best, c| match best {
+                Some(b) if compare(&b.item.version, &c.item.version).is_ge() => Some(b),
+                _ => Some(c),
+            },
+        )
     };
 
     let pick = newest(true, true).filter(|u| is_newer(&u.item.version, &host.version)).or_else(|| newest(true, false));
@@ -187,9 +199,11 @@ fn item_on_allowed_channel(item: &Item, host: &Host) -> bool {
 /// Builds the update an item offers this host, or `None` if it's for
 /// another platform or a form this installation can't use.
 fn candidate(item: &Item, host: &Host) -> Option<Update> {
-    let critical = item.critical_update.as_ref().is_some_and(|c| c.version.as_deref().is_none_or(|v| is_newer(v, &host.version)));
+    let critical =
+        item.critical_update.as_ref().is_some_and(|c| c.version.as_deref().is_none_or(|v| is_newer(v, &host.version)));
     let major_upgrade = item.minimum_autoupdate_version.as_deref().is_some_and(|min| is_newer(min, &host.version));
-    let base = Update { item: item.clone(), enclosure: None, package: None, critical, informational: false, major_upgrade };
+    let base =
+        Update { item: item.clone(), enclosure: None, package: None, critical, informational: false, major_upgrade };
 
     if item.enclosures.is_empty() {
         // Web-only: the person downloads it from the item's link.
@@ -228,8 +242,16 @@ pub fn best_enclosure<'a>(enclosures: &'a [Enclosure], host: &Host) -> Option<(&
 fn os_version_ok(item: &Item, host: &Host) -> bool {
     let Some(current) = host.os_version.as_deref() else { return true };
     let normalize = |v: &str| normalize_system_version(v, host.platform.os);
-    let min_ok = item.minimum_system_version.as_deref().filter(|v| !v.is_empty()).is_none_or(|min| compare(&normalize(min), current).is_le());
-    let max_ok = item.maximum_system_version.as_deref().filter(|v| !v.is_empty()).is_none_or(|max| compare(&normalize(max), current).is_ge());
+    let min_ok = item
+        .minimum_system_version
+        .as_deref()
+        .filter(|v| !v.is_empty())
+        .is_none_or(|min| compare(&normalize(min), current).is_le());
+    let max_ok = item
+        .maximum_system_version
+        .as_deref()
+        .filter(|v| !v.is_empty())
+        .is_none_or(|max| compare(&normalize(max), current).is_ge());
     min_ok && max_ok
 }
 
@@ -340,7 +362,12 @@ mod tests {
                 enc("https://x/a-x64.exe", Some("windows-x64")),
             ],
         )]);
-        let pick = |arch| available(choose(&f, &host(Os::Windows, arch, Installation::WindowsInstaller, "1"), None)).enclosure.unwrap().url;
+        let pick = |arch| {
+            available(choose(&f, &host(Os::Windows, arch, Installation::WindowsInstaller, "1"), None))
+                .enclosure
+                .unwrap()
+                .url
+        };
         assert_eq!(pick(Arch::X64), "https://x/a-x64.exe");
         assert_eq!(pick(Arch::Arm64), "https://x/a-arm64.exe");
         assert_eq!(pick(Arch::X86), "https://x/a-x86.exe");
@@ -363,7 +390,10 @@ mod tests {
         assert_eq!(pick(Arch::X64, Installation::Deb), "https://x/app_2_amd64.deb");
         assert_eq!(pick(Arch::X64, Installation::Rpm), "https://x/app-2.x86_64.rpm");
         // No arm64 .deb in the feed: nothing to offer.
-        assert!(matches!(choose(&f, &host(Os::Linux, Arch::Arm64, Installation::Deb, "1"), None), Outcome::UpToDate { .. }));
+        assert!(matches!(
+            choose(&f, &host(Os::Linux, Arch::Arm64, Installation::Deb, "1"), None),
+            Outcome::UpToDate { .. }
+        ));
     }
 
     #[test]
@@ -380,7 +410,11 @@ mod tests {
     fn arch_specific_beats_universal() {
         let f = feed(vec![item(
             "2",
-            vec![enc("https://x/u.zip", Some("macos-universal")), enc("https://x/arm.zip", Some("macos-arm64")), enc("https://x/m.zip", Some("macos"))],
+            vec![
+                enc("https://x/u.zip", Some("macos-universal")),
+                enc("https://x/arm.zip", Some("macos-arm64")),
+                enc("https://x/m.zip", Some("macos")),
+            ],
         )]);
         let mac = host(Os::MacOs, Arch::Arm64, Installation::MacBundle { bundle: "/A.app".into() }, "1");
         assert_eq!(available(choose(&f, &mac, None)).enclosure.unwrap().url, "https://x/arm.zip");
@@ -480,7 +514,11 @@ mod tests {
         phased.phased_rollout_interval = Some(86_400);
         let released = phased.date().unwrap();
         let f = feed(vec![phased.clone()]);
-        let bg = |group, days: u64| Background { rollout_group: group, skipped: None, now: released + Duration::from_secs(days * 86_400 + 1) };
+        let bg = |group, days: u64| Background {
+            rollout_group: group,
+            skipped: None,
+            now: released + Duration::from_secs(days * 86_400 + 1),
+        };
         assert!(matches!(choose(&f, &win("1"), Some(&bg(0, 0))), Outcome::Available(_)));
         assert!(matches!(choose(&f, &win("1"), Some(&bg(3, 2))), Outcome::UpToDate { .. }));
         assert!(matches!(choose(&f, &win("1"), Some(&bg(3, 3))), Outcome::Available(_)));
