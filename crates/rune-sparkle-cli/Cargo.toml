@@ -1,0 +1,16 @@
+[package]
+name = "rune-sparkle-cli"
+description = "Generate keys, sign updates and build Sparkle-compatible appcasts for every platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "rune-sparkle"
+path = "src/main.rs"
+
+[dependencies]
+rune-sparkle = { workspace = true, default-features = false, features = ["sign"] }
+clap = { version = "4.6", features = ["derive"] }
