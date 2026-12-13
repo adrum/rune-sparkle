@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use crate::platform::Os;
 
 /// The kind of file an enclosure points at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum PackageKind {
     /// A Windows installer executable (NSIS, Inno Setup, WiX burn…).
