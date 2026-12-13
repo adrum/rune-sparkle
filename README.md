@@ -120,6 +120,8 @@ cargo run --example demo -- --snap available.png --scene available --settle
 | Windows | `.msix` | Opened in App Installer. |
 | Flatpak, Snap, Mac App Store, Microsoft Store | | Never updated: the store does that. |
 
+**Windows apps need a manifest with `<requestedExecutionLevel level="asInvoker"/>`.** The helper that finishes a Windows install is a temporary copy of the app (named `<app>-relaunch-helper.exe`). Without an execution level, Windows' installer detection can demand administrator rights to start it, or to start the app itself. If the app's own name contains "update", "setup", "install" or "patch", it needs `asInvoker` even to start normally. Call `rune_sparkle::run_helper_if_requested()` first in `main`.
+
 Every download is checked against the appcast's `length` and its `sparkle:edSignature` before anything is unpacked or run. Updates with only a legacy DSA signature are refused.
 
 ## The appcast
