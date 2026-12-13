@@ -35,6 +35,8 @@ pub struct Config {
     pub installation: Option<Installation>,
     /// Overrides where settings are kept.
     pub state_path: Option<PathBuf>,
+    /// Overrides where downloads go (emptied before each download).
+    pub download_dir: Option<PathBuf>,
     /// Preferred languages for localized release notes; the system's by default.
     pub languages: Vec<String>,
     pub user_agent: Option<String>,
@@ -56,6 +58,7 @@ impl Config {
             feed_signing: FeedSigning::default(),
             installation: None,
             state_path: None,
+            download_dir: None,
             languages: Vec::new(),
             user_agent: None,
         })
@@ -78,6 +81,11 @@ impl Config {
 
     pub fn state_path(mut self, path: impl Into<PathBuf>) -> Self {
         self.state_path = Some(path.into());
+        self
+    }
+
+    pub fn download_dir(mut self, path: impl Into<PathBuf>) -> Self {
+        self.download_dir = Some(path.into());
         self
     }
 
@@ -239,6 +247,9 @@ impl Updater {
 
     /// Where downloads for this app go.
     pub fn download_dir(&self) -> Result<PathBuf> {
+        if let Some(dir) = &self.config.download_dir {
+            return Ok(dir.clone());
+        }
         let base = crate::state::cache_dir().unwrap_or_else(std::env::temp_dir);
         Ok(base.join(&self.config.app_id).join("rune-sparkle"))
     }
@@ -353,6 +364,7 @@ mod tests {
         let config = Config::new("https://x/appcast.xml", &trusted.to_base64(), "1.0", "test.app")
             .unwrap()
             .state_path(dir.path().join("state.json"))
+            .download_dir(dir.path().join("downloads"))
             .languages(["en"]);
         let mut updater = Updater::with_fetch(config, Arc::new(fetch)).unwrap();
         updater.set_host(Host {
